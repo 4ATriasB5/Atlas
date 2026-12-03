@@ -279,7 +279,7 @@ export function FichaEmpresa({ clave, experto }: { clave: string; experto: boole
   const ultIngreso = ingresos[ingresos.length - 1];
   const ultBeneficio = beneficios.find((b) => b.a === ultIngreso?.a);
 
-  const frases: string[] = [`${e.n} es una empresa de Estados Unidos del sector «${e.s}».`];
+  const frases: string[] = [`${e.n} es una empresa de ${e.pais || 'Estados Unidos'} del sector «${e.s}».`];
   if (valor) frases.push(`Toda la empresa vale en bolsa ${dinero(valor)}: es la número ${puesto} por tamaño de las ${datos!.empresas.length} que sigue Atlas.`);
   if (ultIngreso && ultBeneficio && ultIngreso.v > 0) {
     frases.push(
