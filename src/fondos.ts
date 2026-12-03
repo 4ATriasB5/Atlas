@@ -7,12 +7,22 @@ export interface Trozo {
   p: number;
 }
 
+/** Rentabilidades publicadas por MyInvestor, en %. Las de 3 y 5 años son medias anuales. */
+export interface Rentabilidad {
+  ytd: number | null;
+  a1: number | null;
+  a3: number | null;
+  a5: number | null;
+}
+
 export interface Fondo {
   isin: string;
   nombre: string;
   gestora: string;
   tipo: 'ETF' | 'Fondo';
   comision: number | null;
+  /** de dónde sale la comisión: catálogo de MyInvestor o escrita a mano */
+  comisionFuente?: 'myinvestor' | 'mano';
   domicilio: string;
   region: string;
   tema: string;
@@ -24,11 +34,30 @@ export interface Fondo {
   top: Trozo[];
   sectores: Trozo[];
   paises: Trozo[];
+  // Lo siguiente solo existe en los fondos del catálogo de MyInvestor.
+  /** Acciones, Bonos, Mixto (acciones y bonos) u Otros */
+  clase?: string;
+  /** categoría de Morningstar */
+  categoria?: string | null;
+  /** indicador de riesgo oficial, de 1 (muy bajo) a 7 (muy alto) */
+  riesgo?: number | null;
+  minimo?: string | null;
+  divisa?: string | null;
+  rent?: Rentabilidad | null;
+  /** volatilidad de 1 año, en % */
+  vol?: number | null;
+  /** reparte dividendos (si no, los reinvierte) */
+  reparte?: boolean;
+  /** cubre el riesgo de cambio de divisa */
+  cubierta?: boolean;
+  fechaDatos?: string | null;
 }
 
 export interface DatosFondos {
   actualizado: string | null;
   etfsTradeRepublic: number | null;
+  /** fecha del catálogo de MyInvestor */
+  catalogoMyInvestor?: string | null;
   fondos: Fondo[];
 }
 
@@ -72,7 +101,18 @@ let promesaFondos: Promise<DatosFondos | null> | null = null;
 let promesaCarteras: Promise<Carteras | null> | null = null;
 
 export function cargarFondos(): Promise<DatosFondos | null> {
-  promesaFondos ??= leer<DatosFondos>('fondos.json');
+  promesaFondos ??= leer<DatosFondos>('fondos.json').then((d) => {
+    if (!d) return null;
+    // Los fondos del catálogo vienen sin cartera: se rellenan los huecos para que el resto del código no cambie.
+    for (const f of d.fondos) {
+      f.top ??= [];
+      f.sectores ??= [];
+      f.paises ??= [];
+      f.fechaCartera ??= null;
+      f.nPosiciones ??= null;
+    }
+    return d;
+  });
   return promesaFondos;
 }
 

@@ -5,7 +5,8 @@
 //   historicos/XXX.json  -> precio de cierre semanal de los últimos 5 años (para el gráfico)
 //
 // De dónde sale cada cosa:
-//   · Qué empresas: las del S&P 500, tal como aparecen en la cartera que publica iShares (carteras.json).
+//   · Qué empresas: las del S&P 500, tal como aparecen en la cartera que publica iShares (carteras.json),
+//     y además las de catalogos/empresas-extra.csv (grandes empresas de fuera del S&P 500 que cotizan en EE. UU.).
 //   · Precio e indicadores: Finnhub (clave FINNHUB_API_KEY). Su plan gratuito solo cubre EE. UU.
 //   · Ingresos y beneficios de cada año: SEC EDGAR, el registro oficial de EE. UU. (sin clave).
 //   · Historial de precios: Twelve Data (clave TWELVEDATA_API_KEY, 800 consultas al día).
@@ -168,6 +169,34 @@ async function historico(simbolo) {
   }
 }
 
+// ───────────────────────── Empresas de fuera del S&P 500 ─────────────────────────
+
+const SOBRAN = new Set('INC CORP CORPORATION CO COMPANY PLC LTD LIMITED SA AG NV SE ASA AB OYJ SPA HOLDINGS HOLDING GROUP GROEP THE REG REGISTERED ORD ORDINARY SHARES SHS COMMON STOCK ADR'.split(' '));
+/** Forma comparable de un nombre: "Banco Santander" y "BANCO SANTANDER SA" dan lo mismo. */
+const claveNombre = (n) =>
+  String(n)
+    .replace(/\(.*?\)/g, ' ')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toUpperCase()
+    .replace(/&/g, ' AND ')
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .split(' ')
+    .filter((t) => t && !SOBRAN.has(t))
+    .join(' ');
+
+async function leerExtras() {
+  const ruta = path.join(RAIZ, 'catalogos', 'empresas-extra.csv');
+  if (!existsSync(ruta)) return [];
+  const filas = (await readFile(ruta, 'utf8'))
+    .replace(/^﻿/, '')
+    .split(/\r?\n/)
+    .filter((l) => l.trim() && !l.trim().startsWith('#'))
+    .slice(1) // cabecera
+    .map((l) => l.split(';').map((c) => c.trim()));
+  return filas.filter(([t, n, , s]) => /^[A-Z.]{1,6}$/.test(t ?? '') && n && s).map(([t, n, pais, s]) => ({ t, n, pais, s }));
+}
+
 // ───────────────────────── Principal ─────────────────────────
 
 async function principal() {
@@ -196,7 +225,23 @@ async function principal() {
     if (!t || !/^[A-Z.]{1,6}$/.test(t)) continue;
     lista.push({ ...(previa.get(t) ?? {}), t, n: nombre, pais, s: sector, pesoSP: peso });
   }
-  console.log(`   ${lista.length} empresas en la lista`);
+  // Empresas de fuera del S&P 500. Si su nombre aparece en las carteras de los fondos, se usa ese mismo
+  // nombre para que la ficha de la empresa y la de los fondos que la llevan queden enlazadas.
+  const yaEstan = new Set(lista.map((e) => e.t));
+  const nombreEnCarteras = new Map();
+  for (const [nombre] of carteras.empresas) {
+    const k = claveNombre(nombre);
+    if (k && !nombreEnCarteras.has(k)) nombreEnCarteras.set(k, nombre);
+  }
+  let extras = 0;
+  for (const x of await leerExtras()) {
+    if (yaEstan.has(x.t)) continue;
+    yaEstan.add(x.t);
+    const n = nombreEnCarteras.get(claveNombre(x.n)) ?? x.n;
+    lista.push({ ...(previa.get(x.t) ?? {}), t: x.t, n, pais: x.pais, s: x.s, pesoSP: 0, fuera: true });
+    extras++;
+  }
+  console.log(`   ${lista.length} empresas en la lista (${extras} de fuera del S&P 500)`);
 
   // 1) Precio de hoy (siempre) e indicadores (si tienen más de 6 días).
   let conPrecio = 0;
@@ -209,7 +254,8 @@ async function principal() {
       e.fecha = q.t ? new Date(q.t * 1000).toISOString().slice(0, 10) : null;
       conPrecio++;
     }
-    if (viejo(e.m)) {
+    // Las extranjeras descargadas antes de tratar sus certificados (ADR) se renuevan ya.
+    if (viejo(e.m) || (e.fuera && e.adr === undefined)) {
       const [perfil, met] = [await finnhub(`stock/profile2?symbol=${e.t}`), await finnhub(`stock/metric?symbol=${e.t}&metric=all`)];
       const x = met?.metric;
       if (perfil?.name || x) {
@@ -235,6 +281,22 @@ async function principal() {
           e.rentAño = redondo(x.yearToDatePriceReturnDaily, 1);
           if (!e.acciones && x.marketCapitalization && e.precio) e.acciones = redondo(x.marketCapitalization / e.precio, 3);
         }
+        // Empresas extranjeras: en EE. UU. cotizan con certificados (ADR) que equivalen a varias acciones, y Finnhub
+        // da sus cifras por acción (de su bolsa de origen) en la moneda en que presenta las cuentas. Se usan solo los
+        // cocientes, que no dependen de eso, para calcularlas por certificado y en dólares; el tamaño, más abajo.
+        if (e.fuera) {
+          e.adr = e.pais !== 'Estados Unidos';
+          e.moneda = perfil?.currency || 'USD';
+          if (e.adr) {
+            e.capLocal = x?.marketCapitalization ?? null; // millones, en la moneda de sus cuentas
+            e.acciones = null;
+            e.bpa = x?.peTTM > 0 && e.precio ? redondo(e.precio / x.peTTM) : null;
+            const rentDiv = x?.currentDividendYieldTTM ?? x?.dividendYieldIndicatedAnnual;
+            e.divAnual = typeof rentDiv === 'number' && e.precio ? redondo((e.precio * rentDiv) / 100) : null;
+            e.max52 = null; // vienen por acción de su bolsa de origen: no se pueden comparar con el precio del certificado
+            e.min52 = null;
+          }
+        }
         e.m = new Date().toISOString();
         renovadas++;
       }
@@ -242,6 +304,32 @@ async function principal() {
     if ((i + 1) % 50 === 0) console.log(`   Finnhub: ${i + 1} de ${lista.length}`);
   }
   console.log(`   ${conPrecio} con precio; indicadores renovados en ${renovadas}`);
+
+  // Tamaño de las empresas extranjeras en dólares: su valor en bolsa (en su moneda) entre el tipo de cambio.
+  // El tipo de cambio sale de Twelve Data (gratis); Finnhub lo cobra.
+  const conCertificado = lista.filter((e) => e.adr && e.capLocal && e.moneda);
+  const monedas = [...new Set(conCertificado.map((e) => e.moneda))].filter((m) => m !== 'USD');
+  if (conCertificado.length && !SOLO_HISTORICOS && !SOLO_CUENTAS) {
+    const cambio = new Map([['USD', 1]]);
+    for (const m of CLAVE_TWELVE ? monedas : []) {
+      try {
+        const r = await fetch(`https://api.twelvedata.com/exchange_rate?symbol=USD/${m}&apikey=${CLAVE_TWELVE}`, { signal: AbortSignal.timeout(30_000) });
+        const j = await r.json();
+        if (Number(j.rate) > 0) cambio.set(m, Number(j.rate));
+      } catch {
+        // sin tipo de cambio: esa empresa se queda sin tamaño
+      }
+      await esperar(8000); // 8 consultas por minuto como máximo
+    }
+    let n = 0;
+    for (const e of conCertificado) {
+      const tc = cambio.get(e.moneda);
+      if (!tc || !e.precio) continue;
+      e.acciones = redondo(e.capLocal / tc / e.precio, 3); // millones de certificados equivalentes
+      n++;
+    }
+    console.log(`   tipos de cambio: ${cambio.size - 1} de ${monedas.length} monedas; tamaño en dólares de ${n} empresas extranjeras`);
+  }
 
   // 2) Ingresos y beneficios (SEC), una vez por semana.
   let cuentasFecha = anterior?.cuentasActualizado ?? null;

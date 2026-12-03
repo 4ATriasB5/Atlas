@@ -121,7 +121,8 @@ export interface Sector {
 
 export function resumenSectores(datos: DatosEmpresas): Sector[] {
   const grupos = new Map<string, EmpresaBolsa[]>();
-  for (const e of datos.empresas) grupos.set(e.s, [...(grupos.get(e.s) ?? []), e]);
+  // Los sectores son los del S&P 500: las empresas de fuera no cuentan.
+  for (const e of datos.empresas) if (e.pesoSP > 0) grupos.set(e.s, [...(grupos.get(e.s) ?? []), e]);
   const total = datos.empresas.reduce((s, e) => s + (e.pesoSP || 0), 0) || 1;
   return [...grupos.entries()]
     .map(([nombre, empresas]) => ({

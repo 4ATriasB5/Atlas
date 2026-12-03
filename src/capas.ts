@@ -25,19 +25,20 @@ export interface Capa {
   formato: (v: number, experto: boolean) => string;
 }
 
-export const AZUL = '#4C9AFF';
-export const AZUL_OSCURO = '#24456E';
-export const NEUTRO = '#2A313B';
-export const NARANJA_OSCURO = '#6B4318';
-export const NARANJA = '#F59E42';
-export const SIN_DATOS = '#1A212B';
+// Verde = sube o va bien; rojo = baja o va mal; celeste para cantidades que no son ni buenas ni malas.
+export const VERDE = '#25B88B';
+export const VERDE_OSCURO = '#17614F';
+export const NEUTRO = '#28334A';
+export const ROJO_OSCURO = '#702634';
+export const ROJO = '#D94A5C';
+export const SIN_DATOS = '#182236';
 
 const divergente = (limites: [number, number, number, number], textos: string[]): Tramo[] => [
-  { desde: limites[0], color: AZUL, claro: true, texto: textos[0] },
-  { desde: limites[1], color: AZUL_OSCURO, claro: false, texto: textos[1] },
+  { desde: limites[0], color: VERDE, claro: true, texto: textos[0] },
+  { desde: limites[1], color: VERDE_OSCURO, claro: false, texto: textos[1] },
   { desde: limites[2], color: NEUTRO, claro: false, texto: textos[2] },
-  { desde: limites[3], color: NARANJA_OSCURO, claro: false, texto: textos[3] },
-  { desde: -Infinity, color: NARANJA, claro: true, texto: textos[4] },
+  { desde: limites[3], color: ROJO_OSCURO, claro: false, texto: textos[3] },
+  { desde: -Infinity, color: ROJO, claro: true, texto: textos[4] },
 ];
 
 export const CAPAS: Capa[] = [
@@ -67,11 +68,11 @@ export const CAPAS: Capa[] = [
     titulo: (x) => (x ? 'Inflación, IPC (% anual)' : 'Cuánto suben los precios en un año'),
     leyenda: 'Subida de precios:',
     tramos: [
-      { desde: 20, color: NARANJA, claro: true, texto: 'más del 20 %' },
-      { desde: 8, color: '#B8702A', claro: true, texto: '8 a 20 %' },
-      { desde: 4, color: NARANJA_OSCURO, claro: false, texto: '4 a 8 %' },
+      { desde: 20, color: ROJO, claro: true, texto: 'más del 20 %' },
+      { desde: 8, color: '#B53849', claro: true, texto: '8 a 20 %' },
+      { desde: 4, color: ROJO_OSCURO, claro: false, texto: '4 a 8 %' },
       { desde: 2, color: NEUTRO, claro: false, texto: '2 a 4 %' },
-      { desde: -Infinity, color: AZUL_OSCURO, claro: false, texto: 'menos del 2 %' },
+      { desde: -Infinity, color: VERDE_OSCURO, claro: false, texto: 'menos del 2 %' },
     ],
     valor: (d, iso3) => d.paises[iso3]?.d.inflacion?.v ?? null,
     año: (d, iso3) => d.paises[iso3]?.d.inflacion?.a ?? null,
@@ -84,11 +85,11 @@ export const CAPAS: Capa[] = [
       x ? 'Exportaciones de bienes y servicios (% del PIB)' : 'Cuánto de lo que produce lo vende a otros países',
     leyenda: 'Lo que vende fuera, sobre su PIB:',
     tramos: [
-      { desde: 80, color: '#9CC7FF', claro: true, texto: 'más del 80 %' },
-      { desde: 50, color: AZUL, claro: true, texto: '50 a 80 %' },
-      { desde: 30, color: '#3068B0', claro: false, texto: '30 a 50 %' },
-      { desde: 15, color: AZUL_OSCURO, claro: false, texto: '15 a 30 %' },
-      { desde: -Infinity, color: '#1B2D45', claro: false, texto: 'menos del 15 %' },
+      { desde: 80, color: '#8DEFFC', claro: true, texto: 'más del 80 %' },
+      { desde: 50, color: '#00D3F3', claro: true, texto: '50 a 80 %' },
+      { desde: 30, color: '#0590A8', claro: false, texto: '30 a 50 %' },
+      { desde: 15, color: '#0E5868', claro: false, texto: '15 a 30 %' },
+      { desde: -Infinity, color: '#173446', claro: false, texto: 'menos del 15 %' },
     ],
     valor: (d, iso3) => d.paises[iso3]?.d.exportPctPib?.v ?? null,
     año: (d, iso3) => d.paises[iso3]?.d.exportPctPib?.a ?? null,

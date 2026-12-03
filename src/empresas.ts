@@ -17,8 +17,14 @@ export interface EmpresaBolsa {
   pais: string;
   /** sector, en español */
   s: string;
-  /** peso en el S&P 500, en % */
+  /** peso en el S&P 500, en % (0 en las empresas de fuera del S&P 500) */
   pesoSP: number;
+  /** empresa de fuera del S&P 500 (de catalogos/empresas-extra.csv) */
+  fuera?: boolean;
+  /** moneda en la que la empresa presenta sus cuentas */
+  moneda?: string;
+  /** empresa extranjera que cotiza en EE. UU. con certificados (ADR) */
+  adr?: boolean;
   precio?: number | null;
   /** variación del último día, en % */
   cambio?: number | null;

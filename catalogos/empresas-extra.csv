@@ -1,0 +1,87 @@
+# EMPRESAS QUE NO ESTÁN EN EL S&P 500 Y QUE ATLAS SIGUE IGUALMENTE. La puedes ampliar tú.
+# Una línea por empresa:  símbolo ; nombre ; país ; sector
+# - El símbolo tiene que ser el de una bolsa de EE. UU. (NYSE o Nasdaq): el plan gratuito de Finnhub solo cubre EE. UU.
+#   Muchas empresas extranjeras cotizan también allí (ASML, Santander, Toyota…); su símbolo se busca en finnhub.io.
+# - Sector, uno de estos: Tecnología, Salud, Finanzas, Consumo no esencial, Consumo básico, Comunicación, Industria,
+#   Energía, Materiales, Suministros (luz, agua, gas), Inmobiliario.
+# - Si una empresa entra algún día en el S&P 500, no pasa nada: Atlas la cuenta solo una vez.
+simbolo;nombre;pais;sector
+ASML;ASML Holding;Países Bajos;Tecnología
+TSM;Taiwan Semiconductor Manufacturing (TSMC);Taiwán;Tecnología
+SAP;SAP;Alemania;Tecnología
+SONY;Sony Group;Japón;Tecnología
+SHOP;Shopify;Canadá;Tecnología
+ARM;Arm Holdings;Reino Unido;Tecnología
+INFY;Infosys;India;Tecnología
+ERIC;Ericsson;Suecia;Tecnología
+NOK;Nokia;Finlandia;Tecnología
+SNOW;Snowflake;Estados Unidos;Tecnología
+NET;Cloudflare;Estados Unidos;Tecnología
+MDB;MongoDB;Estados Unidos;Tecnología
+ZS;Zscaler;Estados Unidos;Tecnología
+TEAM;Atlassian;Estados Unidos;Tecnología
+MSTR;Strategy (MicroStrategy);Estados Unidos;Tecnología
+SPOT;Spotify Technology;Suecia;Comunicación
+BIDU;Baidu;China;Comunicación
+SE;Sea Limited;Singapur;Comunicación
+RBLX;Roblox;Estados Unidos;Comunicación
+RDDT;Reddit;Estados Unidos;Comunicación
+PINS;Pinterest;Estados Unidos;Comunicación
+VOD;Vodafone Group;Reino Unido;Comunicación
+BABA;Alibaba Group;China;Consumo no esencial
+PDD;PDD Holdings (Temu);China;Consumo no esencial
+JD;JD.com;China;Consumo no esencial
+MELI;MercadoLibre;Uruguay;Consumo no esencial
+CPNG;Coupang;Corea del Sur;Consumo no esencial
+TM;Toyota Motor;Japón;Consumo no esencial
+HMC;Honda Motor;Japón;Consumo no esencial
+RACE;Ferrari;Italia;Consumo no esencial
+STLA;Stellantis;Países Bajos;Consumo no esencial
+NIO;NIO;China;Consumo no esencial
+RIVN;Rivian Automotive;Estados Unidos;Consumo no esencial
+CHWY;Chewy;Estados Unidos;Consumo no esencial
+UL;Unilever;Reino Unido;Consumo básico
+DEO;Diageo;Reino Unido;Consumo básico
+BUD;Anheuser-Busch InBev;Bélgica;Consumo básico
+BTI;British American Tobacco;Reino Unido;Consumo básico
+NVO;Novo Nordisk;Dinamarca;Salud
+AZN;AstraZeneca;Reino Unido;Salud
+NVS;Novartis;Suiza;Salud
+SNY;Sanofi;Francia;Salud
+GSK;GSK;Reino Unido;Salud
+TAK;Takeda Pharmaceutical;Japón;Salud
+BNTX;BioNTech;Alemania;Salud
+ARGX;argenx;Bélgica;Salud
+HIMS;Hims & Hers Health;Estados Unidos;Salud
+SAN;Banco Santander;España;Finanzas
+BBVA;BBVA;España;Finanzas
+HSBC;HSBC Holdings;Reino Unido;Finanzas
+UBS;UBS Group;Suiza;Finanzas
+ING;ING Groep;Países Bajos;Finanzas
+BCS;Barclays;Reino Unido;Finanzas
+DB;Deutsche Bank;Alemania;Finanzas
+MUFG;Mitsubishi UFJ Financial Group;Japón;Finanzas
+HDB;HDFC Bank;India;Finanzas
+IBN;ICICI Bank;India;Finanzas
+NU;Nu Holdings (Nubank);Brasil;Finanzas
+ITUB;Itaú Unibanco;Brasil;Finanzas
+RY;Royal Bank of Canada;Canadá;Finanzas
+TD;Toronto-Dominion Bank;Canadá;Finanzas
+SOFI;SoFi Technologies;Estados Unidos;Finanzas
+SHEL;Shell;Reino Unido;Energía
+BP;BP;Reino Unido;Energía
+TTE;TotalEnergies;Francia;Energía
+EQNR;Equinor;Noruega;Energía
+PBR;Petrobras;Brasil;Energía
+E;Eni;Italia;Energía
+ENB;Enbridge;Canadá;Energía
+RIO;Rio Tinto;Reino Unido;Materiales
+BHP;BHP Group;Australia;Materiales
+VALE;Vale;Brasil;Materiales
+SCCO;Southern Copper;Estados Unidos;Materiales
+NTR;Nutrien;Canadá;Materiales
+CP;Canadian Pacific Kansas City;Canadá;Industria
+CNI;Canadian National Railway;Canadá;Industria
+RELX;RELX;Reino Unido;Industria
+TRI;Thomson Reuters;Canadá;Industria
+NGG;National Grid;Reino Unido;Suministros (luz, agua, gas)

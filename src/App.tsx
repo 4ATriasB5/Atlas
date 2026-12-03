@@ -43,6 +43,28 @@ function useRuta(): string {
   return ruta;
 }
 
+// Iconos del menú (trazos de 24 × 24).
+const ICONOS: Record<string, string> = {
+  mapa: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18',
+  paises: 'M5 21V4M5 4h11l-2 4 2 4H5',
+  fondos: 'M4 7h16v12H4zM8 7V5h8v2M4 12h16',
+  empresas: 'M4 21V8l6-4v17M10 21h10V11l-10-3M14 14h2M14 17h2',
+  noticias: 'M5 4h12v16H7a2 2 0 0 1-2-2zM17 8h2v10a2 2 0 0 1-2 2M8 8h6M8 12h6M8 16h4',
+  sectores: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
+  lista: 'M12 3.5l2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.3 9.9l6-.9z',
+  radar: 'M12 12l6-6M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5',
+};
+
+function Icono({ nombre }: { nombre: keyof typeof ICONOS }) {
+  return (
+    <span className="menu-icono" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d={ICONOS[nombre]} />
+      </svg>
+    </span>
+  );
+}
+
 const PROXIMAS = [
   ['Radar de emergentes', 'Fase 5'],
 ];
@@ -136,7 +158,7 @@ export function App() {
     <div className="app">
       <header className="barra">
         <a href="#/" className="logo" aria-label="Atlas, ir al mapa">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7DB5FF" strokeWidth="1.8" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FDC700" strokeWidth="1.8" aria-hidden="true">
             <circle cx="12" cy="12" r="9" />
             <path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" />
           </svg>
@@ -190,29 +212,37 @@ export function App() {
       <div className="cuerpo">
         <nav className="menu" aria-label="Secciones">
           <a href="#/" className={enMapa ? 'activo' : ''} aria-current={enMapa ? 'page' : undefined}>
+            <Icono nombre="mapa" />
             Mapa del mundo
           </a>
           <a href={`#/pais/${seleccion}`} className={enFicha ? 'activo' : ''} aria-current={enFicha ? 'page' : undefined}>
+            <Icono nombre="paises" />
             Países
           </a>
           <a href="#/fondos" className={enFondos ? 'activo' : ''} aria-current={enFondos ? 'page' : undefined}>
+            <Icono nombre="fondos" />
             Fondos y ETFs
           </a>
           <a href="#/empresas" className={enEmpresas ? 'activo' : ''} aria-current={enEmpresas ? 'page' : undefined}>
+            <Icono nombre="empresas" />
             Empresas
           </a>
           <a href="#/noticias" className={enNoticias ? 'activo' : ''} aria-current={enNoticias ? 'page' : undefined}>
+            <Icono nombre="noticias" />
             Noticias
           </a>
           <a href="#/sectores" className={enSectores ? 'activo' : ''} aria-current={enSectores ? 'page' : undefined}>
+            <Icono nombre="sectores" />
             Sectores
           </a>
           <a href="#/lista" className={enLista ? 'activo' : ''} aria-current={enLista ? 'page' : undefined}>
+            <Icono nombre="lista" />
             Mi lista
             {miLista.length > 0 && <small> · {miLista.length}</small>}
           </a>
           {PROXIMAS.map(([nombre, fase]) => (
             <span key={nombre} className="menu-proximo" aria-disabled="true">
+              <Icono nombre="radar" />
               {nombre}
               <small>{fase}</small>
             </span>

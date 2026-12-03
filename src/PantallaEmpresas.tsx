@@ -55,13 +55,14 @@ export function PantallaEmpresas({ experto, soloLista }: { experto: boolean; sol
   const [filtroDiv, setFiltroDiv] = useState('0');
   const [filtroMargen, setFiltroMargen] = useState('0');
   const [filtroAño, setFiltroAño] = useState(TODOS);
+  const [indice, setIndice] = useState(TODOS);
   const [orden, setOrden] = useState<{ col: Columna; desc: boolean }>({ col: 'tamaño', desc: true });
   const [cuantas, setCuantas] = useState(50);
 
   useEffect(() => {
     cargarEmpresas().then(setDatos);
   }, []);
-  useEffect(() => setCuantas(50), [texto, sector, talla, filtroPer, filtroDiv, filtroMargen, filtroAño, soloLista]);
+  useEffect(() => setCuantas(50), [texto, sector, talla, filtroPer, filtroDiv, filtroMargen, filtroAño, soloLista, indice]);
 
   const empresas = datos?.empresas ?? [];
   const sectores = useMemo(() => [...new Set(empresas.map((e) => e.s))].sort((a, b) => a.localeCompare(b, 'es')), [empresas]);
@@ -74,6 +75,8 @@ export function PantallaEmpresas({ experto, soloLista }: { experto: boolean; sol
       if (soloLista && !lista.includes(e.t)) return false;
       if (q && !sinAcentos(e.n).includes(q) && !e.t.toLowerCase().startsWith(q)) return false;
       if (sector !== TODOS && e.s !== sector) return false;
+      if (indice === 'sp' && e.fuera) return false;
+      if (indice === 'fuera' && !e.fuera) return false;
       const v = tamaño(e);
       if (talla === 'Gigantes' && !(v && v >= 2e11)) return false;
       if (talla === 'Grandes' && !(v && v >= 5e10 && v < 2e11)) return false;
@@ -96,7 +99,7 @@ export function PantallaEmpresas({ experto, soloLista }: { experto: boolean; sol
       const d = typeof x === 'string' ? x.localeCompare(y as string, 'es') : x - (y as number);
       return orden.desc ? -d : d;
     });
-  }, [empresas, lista, soloLista, texto, sector, talla, filtroPer, filtroDiv, filtroMargen, filtroAño, orden]);
+  }, [empresas, lista, soloLista, texto, sector, talla, filtroPer, filtroDiv, filtroMargen, filtroAño, orden, indice]);
 
   if (datos === undefined) return <section className="panel tenue">Cargando empresas…</section>;
   if (datos === null || empresas.length === 0) {
@@ -108,7 +111,8 @@ export function PantallaEmpresas({ experto, soloLista }: { experto: boolean; sol
     );
   }
 
-  const hayFiltros = texto || sector !== TODOS || talla !== TODOS || filtroPer !== TODOS || filtroDiv !== '0' || filtroMargen !== '0' || filtroAño !== TODOS;
+  const nFuera = empresas.filter((e) => e.fuera).length;
+  const hayFiltros = indice !== TODOS || texto || sector !== TODOS || talla !== TODOS || filtroPer !== TODOS || filtroDiv !== '0' || filtroMargen !== '0' || filtroAño !== TODOS;
   const cabecera = (col: Columna, titulo: string, ancha = false) => (
     <th key={col} className={`${col === 'nombre' ? '' : 'num'} ${ancha ? 'col-ancha' : ''}`} aria-sort={orden.col === col ? (orden.desc ? 'descending' : 'ascending') : undefined}>
       <button
@@ -133,14 +137,22 @@ export function PantallaEmpresas({ experto, soloLista }: { experto: boolean; sol
               ? 'Las empresas que has marcado con la estrella. Se guardan en tu cuenta y se ven en todos tus dispositivos.'
               : 'Las empresas que has marcado con la estrella. Se guardan solo en este dispositivo.'
             : experto
-              ? `Las ${empresas.length} empresas del S&P 500, con precio de cierre e indicadores de los últimos 12 meses.`
-              : `Las ${empresas.length} mayores empresas de la bolsa de Estados Unidos. Usa los filtros para encontrar las que buscas y pulsa en una para ver su ficha.`}
+              ? `${empresas.length} empresas: las del S&P 500${nFuera ? ` y ${nFuera} de fuera de él que cotizan en EE. UU.` : ''}, con precio de cierre e indicadores de los últimos 12 meses.`
+              : `Las ${empresas.length - nFuera} mayores empresas de Estados Unidos${nFuera ? ` y ${nFuera} grandes empresas de fuera del S&P 500 (Santander, ASML, Toyota…)` : ''}. Usa los filtros para encontrar las que buscas y pulsa en una para ver su ficha.`}
         </p>
 
         <div className="filtros">
           <label>
             <span className="tenue pequeño">Nombre o símbolo</span>
             <input className="campo" type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Apple, NVDA…" />
+          </label>
+          <label>
+            <span className="tenue pequeño">Grupo</span>
+            <select value={indice} onChange={(e) => setIndice(e.target.value)}>
+              <option value={TODOS}>Todas</option>
+              <option value="sp">Del S&P 500</option>
+              <option value="fuera">De fuera del S&P 500</option>
+            </select>
           </label>
           <label>
             <span className="tenue pequeño">Sector</span>
@@ -272,8 +284,10 @@ export function PantallaEmpresas({ experto, soloLista }: { experto: boolean; sol
 
         <p className="tenue pequeño fuente">
           Precios e indicadores: Finnhub, cierre del {fechaCorta(datos.actualizado)} (se actualizan una vez al día, no en
-          tiempo real). Cuentas anuales: SEC EDGAR. Lista de empresas: cartera del S&P 500 publicada por iShares. De
-          momento solo hay empresas que cotizan en Estados Unidos. Atlas no recomienda comprar ni vender ninguna acción.
+          tiempo real). Cuentas anuales: SEC EDGAR. Lista de empresas: cartera del S&P 500 publicada por iShares, más una
+          lista de grandes empresas de fuera del S&P 500. Todas cotizan en una bolsa de EE. UU. (las extranjeras, mediante
+          sus certificados en dólares), porque es lo que cubre gratis Finnhub; por eso sus precios van en dólares y las
+          extranjeras no tienen gráfico de ingresos (la SEC solo da las cuentas de las empresas de EE. UU.). Atlas no recomienda comprar ni vender ninguna acción.
         </p>
       </section>
     </>

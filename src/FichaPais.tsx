@@ -2,7 +2,7 @@
 // solo cambian los datos que se le pasan.
 
 import { useMemo } from 'react';
-import { AZUL, NARANJA } from './capas';
+import { ROJO, VERDE } from './capas';
 import { type ClaveDato, type Datos, type Pais, PRODUCTOS, dinero, fechaCorta, nombreProducto, paisesConDatos, pct, pctSigno } from './datos';
 import { EMPRESAS } from './editorial';
 import { resumen } from './textos';
@@ -93,8 +93,8 @@ export function FichaPais({ datos, iso3, experto }: Props) {
           <p className="tenue">No hay datos suficientes para resumir este país.</p>
         )}
         <p className="tenue pequeño">
-          Resumen compuesto automáticamente con las cifras del Banco Mundial. Las secciones «depende de», «apuesta por»
-          y «riesgos» del diseño necesitan análisis de noticias y llegarán en la fase 4.
+          Resumen compuesto automáticamente con las cifras del Banco Mundial. Atlas todavía no analiza noticias de cada
+          país, así que no dice de qué depende ni qué riesgos tiene: no se muestra nada inventado.
         </p>
       </section>
 
@@ -179,7 +179,7 @@ export function FichaPais({ datos, iso3, experto }: Props) {
         <h2>Evolución</h2>
         <p className="tenue subtitulo">
           {experto ? 'Crecimiento real del PIB, % anual' : 'Cuánto ha crecido su economía cada año'} ·{' '}
-          <span style={{ color: '#7DB5FF' }}>azul = crece</span> · <span style={{ color: '#F5A55C' }}>naranja = se encoge</span>
+          <span style={{ color: VERDE }}>verde = crece</span> · <span style={{ color: ROJO }}>rojo = se encoge</span>
         </p>
         {serie.length ? (
           <div className="grafico" role="img" aria-label={`Crecimiento anual del PIB de ${pais.nombre}: ${serie.map((s) => `${s.a}, ${pctSigno(s.v)}`).join('; ')}`}>
@@ -188,7 +188,7 @@ export function FichaPais({ datos, iso3, experto }: Props) {
                 <span className="grafico-valor">{pctSigno(s.v, experto ? 2 : 1).replace(' %', '')}</span>
                 <div
                   className="grafico-barra"
-                  style={{ height: `${Math.max(2, (Math.abs(s.v) / maximo) * 100)}%`, background: s.v < 0 ? NARANJA : AZUL }}
+                  style={{ height: `${Math.max(2, (Math.abs(s.v) / maximo) * 100)}%`, background: s.v < 0 ? ROJO : VERDE }}
                 />
                 <span className="grafico-año">{s.a}</span>
               </div>
@@ -198,7 +198,7 @@ export function FichaPais({ datos, iso3, experto }: Props) {
           <p className="tenue">Sin serie histórica publicada.</p>
         )}
         <p className="tenue pequeño">
-          La explicación de qué pasó cada año llegará en la fase 4. Datos: Banco Mundial y WITS · actualizados el{' '}
+          Atlas todavía no explica qué pasó cada año. Datos: Banco Mundial y WITS · actualizados el{' '}
           {fechaCorta(datos.actualizado)}.
         </p>
       </section>

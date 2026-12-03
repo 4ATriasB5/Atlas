@@ -1,6 +1,7 @@
 // RECOLECTOR DE FONDOS Y ETFs (fase 2).
 // Qué hace, en orden:
-//   1) Lee tus listas: catalogos/fondos.csv y catalogos/myinvestor.csv.
+//   1) Lee tus listas: catalogos/fondos.csv, catalogos/myinvestor.csv (ETFs, a mano) y
+//      catalogos/myinvestor-catalogo.csv (todos los fondos de MyInvestor, exportados de su app).
 //   2) Descarga el PDF oficial de Trade Republic con todo lo que se puede comprar allí.
 //   3) Descarga la cartera de cada fondo del archivo que publica su gestora.
 //   4) Guarda dos archivos que lee la app: public/datos/fondos.json y public/datos/carteras.json.
@@ -59,8 +60,8 @@ async function leerLista(nombre, columnas) {
   return filas;
 }
 
-/** Trocea una línea de CSV con comas y comillas. */
-function trocearCsv(linea) {
+/** Trocea una línea de CSV con comillas. El separador es la coma, salvo que se diga otro. */
+function trocearCsv(linea, sep = ',') {
   const celdas = [];
   let actual = '';
   let dentro = false;
@@ -71,7 +72,7 @@ function trocearCsv(linea) {
         actual += '"';
         i++;
       } else dentro = !dentro;
-    } else if (c === ',' && !dentro) {
+    } else if (c === sep && !dentro) {
       celdas.push(actual);
       actual = '';
     } else actual += c;
@@ -265,6 +266,85 @@ const WEB_GESTORA = {
 };
 const DOMICILIOS = { IE: 'Irlanda', LU: 'Luxemburgo', DE: 'Alemania', FR: 'Francia', ES: 'España', NL: 'Países Bajos' };
 
+// ───────────── Catálogo de MyInvestor ─────────────
+// Archivo exportado de MyInvestor con todos sus fondos: ISIN, comisión (TER), riesgo, rentabilidades…
+// Para renovarlo basta con sustituir catalogos/myinvestor-catalogo.csv por uno nuevo con las mismas columnas.
+
+const ZONAS = {
+  Global: 'Todo el mundo',
+  'Estados Unidos': 'EE. UU.',
+  'Mercados Emergentes': 'Emergentes',
+  'Asia ex-Japan': 'Asia (sin Japón)',
+  'Europa - Mercados Emergentes': 'Europa emergente',
+  'Australia & Nueva Zelanda': 'Australia y Nueva Zelanda',
+  Japon: 'Japón',
+  Korea: 'Corea del Sur',
+};
+const CLASES = { 'Renta Variable': 'Acciones', 'Renta Fija': 'Bonos', Mixto: 'Mixto (acciones y bonos)', Otro: 'Otros', Alternativos: 'Otros' };
+
+function temaCatalogo(f) {
+  const c = f.Categoria;
+  const m = f.CategoriaMorningstar;
+  if (/^Mercado Monetario/i.test(m)) return 'Monetario';
+  if (c === 'Mid/Small cap') return 'Empresas pequeñas';
+  if (c === 'Temáticos') return 'Temático';
+  if (c === 'Ciclo de Vida') return 'Fecha objetivo';
+  if (/^Renta Fija/.test(c) || f.TipoActivo === 'Renta Fija') return 'Renta fija';
+  if (['Tecnología', 'Salud', 'Inmobiliario', 'Sectorial'].includes(c)) return c;
+  if (f.TipoActivo === 'Mixto') return 'Mixto';
+  if (f.TipoActivo === 'Otro' || f.TipoActivo === 'Alternativos') return /^Materias/.test(m) ? 'Materias primas' : 'Alternativo';
+  return 'General';
+}
+
+const decimal = (t) => {
+  const v = Number(String(t ?? '').trim().replace(',', '.'));
+  return String(t ?? '').trim() !== '' && Number.isFinite(v) ? v : null;
+};
+
+/** "1.00 EUR" -> "1 €"; "0.00 EUR" o "0.001 participaciones" -> "Sin mínimo"; "1 participación" se deja. */
+function minimoTexto(t) {
+  const m = String(t ?? '').trim().match(/^([\d.]+)\s*(.*)$/);
+  if (!m) return null;
+  const v = Number(m[1]);
+  if (!Number.isFinite(v)) return null;
+  if (/particip/i.test(m[2])) return v < 1 ? 'Sin mínimo' : `${v} ${v === 1 ? 'participación' : 'participaciones'}`;
+  if (v < 1) return 'Sin mínimo';
+  return `${v.toLocaleString('es-ES', { maximumFractionDigits: 0 })} ${m[2] === 'EUR' || !m[2] ? '€' : m[2]}`;
+}
+
+async function leerCatalogoMyInvestor() {
+  const ruta = path.join(RAIZ, 'catalogos', 'myinvestor-catalogo.csv');
+  if (!existsSync(ruta)) return [];
+  const lineas = (await readFile(ruta, 'utf8')).replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+  const cab = trocearCsv(lineas[0], ';').map((c) => c.trim());
+  const filas = [];
+  for (const linea of lineas.slice(1)) {
+    const c = trocearCsv(linea, ';').map((x) => x.trim());
+    const f = Object.fromEntries(cab.map((n, i) => [n, c[i] ?? '']));
+    if (!ES_ISIN.test(f.ISIN) || /^true$/i.test(f.Descatalogado)) continue;
+    filas.push(f);
+  }
+  return filas;
+}
+
+/** Datos del catálogo que se añaden a la ficha del fondo. */
+function datosCatalogo(f) {
+  const rent = { ytd: decimal(f.YTD), a1: decimal(f.Rent1a), a3: decimal(f.Rent3a), a5: decimal(f.Rent5a) };
+  const riesgo = decimal(f.Riesgo);
+  return {
+    clase: CLASES[f.TipoActivo] ?? 'Otros',
+    categoria: f.CategoriaMorningstar.replace(/\s+/g, ' ') || null,
+    riesgo: riesgo >= 1 && riesgo <= 7 ? riesgo : null,
+    minimo: minimoTexto(f.MinimoInicial),
+    divisa: f.Divisa || null,
+    rent: Object.values(rent).some((v) => v !== null) ? rent : null,
+    vol: decimal(f.Volatilidad1a),
+    reparte: /^true$/i.test(f.Distribucion),
+    cubierta: f.CoberturaDivisa === '1',
+    fechaDatos: /^\d{4}-\d{2}-\d{2}/.test(f.FechaDatos) ? f.FechaDatos.slice(0, 10) : null,
+  };
+}
+
 // ───────────── Programa principal ─────────────
 
 function repartir(posiciones, campo, maximo) {
@@ -285,7 +365,9 @@ async function principal() {
   await mkdir(DATOS, { recursive: true });
   const lista = await leerLista('fondos.csv', ['isin', 'nombre', 'gestora', 'tipo', 'comision', 'region', 'tema', 'fuente', 'clave']);
   const deMyInvestor = await leerLista('myinvestor.csv', ['isin', 'nombre', 'confirmado']);
-  console.log(`Lista de fondos: ${lista.length}. Lista de MyInvestor: ${deMyInvestor.length}.`);
+  const catalogoMI = await leerCatalogoMyInvestor();
+  const enCatalogo = new Map(catalogoMI.map((f) => [f.ISIN, f]));
+  console.log(`Lista de fondos: ${lista.length}. ETFs de MyInvestor a mano: ${deMyInvestor.length}. Catálogo de MyInvestor: ${catalogoMI.length} fondos.`);
 
   const leerAnterior = async (archivo) => {
     const ruta = path.join(DATOS, archivo);
@@ -405,18 +487,23 @@ async function principal() {
       console.warn(`  ${fondo.nombre}: sin ISIN válido, no se incluye.`);
       continue;
     }
-    const comision = fondo.comision ? Number(fondo.comision.replace(',', '.')) : null;
+    const catalogo = enCatalogo.get(fondo.isin);
+    const terMI = catalogo ? decimal(catalogo.TER) : null;
+    const comisionMano = fondo.comision ? Number(fondo.comision.replace(',', '.')) : null;
+    // Si el fondo está en el catálogo de MyInvestor, su comisión es más reciente que la escrita a mano.
+    const comision = terMI ?? comisionMano;
     fondos.push({
       isin: fondo.isin,
       nombre: fondo.nombre,
       gestora: fondo.gestora,
       tipo: fondo.tipo === 'Fondo' ? 'Fondo' : 'ETF',
       comision: Number.isFinite(comision) ? comision : null,
+      comisionFuente: terMI !== null ? 'myinvestor' : 'mano',
       domicilio: DOMICILIOS[fondo.isin.slice(0, 2)] ?? fondo.isin.slice(0, 2),
       region: fondo.region || 'Sin clasificar',
       tema: fondo.tema || 'General',
       tradeRepublic: etfsTR ? etfsTR.has(fondo.isin) : trAntes.has(fondo.isin),
-      myInvestor: mi.has(fondo.isin) ? (mi.get(fondo.isin) ? 'si' : 'por confirmar') : 'no',
+      myInvestor: catalogo || mi.get(fondo.isin) ? 'si' : mi.has(fondo.isin) ? 'por confirmar' : 'no',
       web: WEB_GESTORA[fondo.fuente]?.(fondo) ?? null,
       fechaCartera: null,
       nPosiciones: null,
@@ -424,17 +511,46 @@ async function principal() {
       sectores: [],
       paises: [],
       ...(resumenCartera[fondo.isin] ?? {}),
+      ...(catalogo ? datosCatalogo(catalogo) : {}),
     });
   }
+
+  // 5) El resto del catálogo de MyInvestor: fondos sin cartera, pero con comisión, riesgo y rentabilidades.
+  const yaEstan = new Set(fondos.map((f) => f.isin));
+  const nuevos = catalogoMI
+    .filter((f) => !yaEstan.has(f.ISIN))
+    .map((f) => ({
+      isin: f.ISIN,
+      nombre: f.Nombre.replace(/\s+/g, ' '),
+      gestora: f.Gestora || 'Sin dato',
+      tipo: 'Fondo',
+      comision: decimal(f.TER),
+      comisionFuente: 'myinvestor',
+      domicilio: DOMICILIOS[f.ISIN.slice(0, 2)] ?? f.ISIN.slice(0, 2),
+      region: ZONAS[f.Zona] ?? (f.Zona || 'Sin clasificar'),
+      tema: temaCatalogo(f),
+      tradeRepublic: etfsTR ? etfsTR.has(f.ISIN) : trAntes.has(f.ISIN),
+      myInvestor: 'si',
+      web: null,
+      ...datosCatalogo(f),
+    }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  fondos.push(...nuevos);
+  const fechasCatalogo = catalogoMI.map((f) => f.FechaDatos.slice(0, 10)).filter((x) => /^\d{4}-/.test(x)).sort();
 
   const hoy = new Date().toISOString();
   await writeFile(
     path.join(DATOS, 'fondos.json'),
-    JSON.stringify({ actualizado: hoy, etfsTradeRepublic: etfsTR?.size ?? fondosAntes?.etfsTradeRepublic ?? null, fondos }),
+    JSON.stringify({
+      actualizado: hoy,
+      etfsTradeRepublic: etfsTR?.size ?? fondosAntes?.etfsTradeRepublic ?? null,
+      catalogoMyInvestor: fechasCatalogo.at(-1) ?? null,
+      fondos,
+    }),
   );
   await writeFile(path.join(DATOS, 'carteras.json'), JSON.stringify({ actualizado: hoy, empresas, fondos: carterasSalida }));
   const conCartera = fondos.filter((f) => f.nPosiciones).length;
-  console.log(`\nGuardado: ${fondos.length} fondos (${conCartera} con cartera) y ${empresas.length} empresas distintas.`);
+  console.log(`\nGuardado: ${fondos.length} fondos (${conCartera} con cartera, ${nuevos.length} solo del catálogo de MyInvestor) y ${empresas.length} empresas distintas.`);
 }
 
 principal().catch((e) => {

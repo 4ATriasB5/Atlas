@@ -19,8 +19,9 @@ import { type Carteras, type DatosFondos, cargarCarteras, cargarFondos } from '.
 import { PorQueYNoticias } from './Noticias';
 import { BotonLista } from './PantallaEmpresas';
 
-const AZUL = '#4C9AFF';
-const NARANJA = '#F59E42';
+const AZUL = '#00D3F3'; // celeste: cantidades
+const VERDE = '#2ED3A0'; // sube
+const ROJO = '#F6465D'; // baja o pérdidas
 
 const dolares = (v: number, dec = 2) => `${numero(v, dec)} $`;
 const diaCorto = (f: string) => new Date(f).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -52,6 +53,7 @@ function GraficoPrecio({ puntos }: { puntos: [string, number][] }) {
   const y = (v: number) => 10 + (1 - (v - min) / (max - min || 1)) * (ALTO - 20);
   const linea = serie.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(' ');
   const variacion = (valores[n - 1] / valores[0] - 1) * 100;
+  const color = variacion >= 0 ? VERDE : ROJO; // la línea es verde si el periodo acaba en positivo y roja si no
   const mover = (e: PointerEvent<HTMLDivElement>) => {
     const caja = e.currentTarget.getBoundingClientRect();
     setSobre(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - caja.left) / caja.width) * (n - 1)))));
@@ -93,12 +95,12 @@ function GraficoPrecio({ puntos }: { puntos: [string, number][] }) {
         <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="relleno-precio" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={AZUL} stopOpacity="0.28" />
-              <stop offset="1" stopColor={AZUL} stopOpacity="0" />
+              <stop offset="0" stopColor={color} stopOpacity="0.28" />
+              <stop offset="1" stopColor={color} stopOpacity="0" />
             </linearGradient>
           </defs>
           <path d={`${linea} L${ANCHO} ${ALTO} L0 ${ALTO} Z`} fill="url(#relleno-precio)" />
-          <path d={linea} fill="none" stroke={AZUL} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+          <path d={linea} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
         </svg>
         <span className="precio-tope arriba">{dolares(max, 0)}</span>
         <span className="precio-tope abajo">{dolares(min, 0)}</span>
@@ -136,7 +138,7 @@ function BarrasAnuales({ titulo, cuentas }: { titulo: string; cuentas: Cuenta[] 
         {cuentas.map((c) => (
           <div key={c.a} className="grafico-columna">
             <span className="grafico-valor">{numero(c.v / divisor, Math.abs(c.v / divisor) < 10 ? 1 : 0).replace('-', '−')}</span>
-            <div className="grafico-barra" style={{ height: `${Math.max(2, (Math.abs(c.v) / mayor) * 100)}%`, background: c.v < 0 ? NARANJA : AZUL }} />
+            <div className="grafico-barra" style={{ height: `${Math.max(2, (Math.abs(c.v) / mayor) * 100)}%`, background: c.v < 0 ? ROJO : AZUL }} />
             <span className="grafico-año">{c.a}</span>
           </div>
         ))}
@@ -259,7 +261,8 @@ export function FichaEmpresa({ clave, experto }: { clave: string; experto: boole
         <section className="panel">
           <p className="aviso">
             Atlas todavía no tiene el precio ni las cuentas de esta empresa. Las fuentes gratuitas que usamos solo
-            cubren, de momento, las 500 mayores empresas que cotizan en Estados Unidos.
+            cubren empresas que cotizan en una bolsa de Estados Unidos: las del S&P 500 y las de la lista
+            catalogos/empresas-extra.csv, que se puede ampliar.
           </p>
         </section>
         <FondosQueLaLlevan nombre={deCartera.nombre} carteras={carteras} fondos={fondos} />
@@ -306,6 +309,12 @@ export function FichaEmpresa({ clave, experto }: { clave: string; experto: boole
             {experto && e.ind ? ` · ${e.ind}` : ''}
             {experto && e.salida ? ` · en bolsa desde ${e.salida.slice(0, 4)}` : ''}
           </p>
+          {e.adr && (
+            <p className="tenue pequeño">
+              {e.pais}. Cotiza también en EE. UU. con certificados {experto ? '(ADR) ' : ''}en dólares: el precio de esta ficha es el
+              de ese certificado, que puede equivaler a varias acciones de su bolsa de origen.
+            </p>
+          )}
           <BotonLista simbolo={e.t} conTexto />
         </div>
         <div className="cifras">
@@ -393,7 +402,7 @@ export function FichaEmpresa({ clave, experto }: { clave: string; experto: boole
           <h2>Ingresos y beneficios</h2>
           <p className="tenue subtitulo">
             {experto ? 'Cifras anuales declaradas a la SEC (formulario 10-K)' : 'Lo que vende y lo que le queda limpio cada año'} ·{' '}
-            <span style={{ color: '#F5A55C' }}>naranja = pérdidas</span>
+            <span style={{ color: ROJO }}>rojo = pérdidas</span>
           </p>
           {ingresos.length || beneficios.length ? (
             <>
@@ -405,7 +414,10 @@ export function FichaEmpresa({ clave, experto }: { clave: string; experto: boole
               </p>
             </>
           ) : (
-            <p className="aviso">Atlas todavía no tiene las cuentas anuales de esta empresa.</p>
+            <p className="aviso">
+              Atlas todavía no tiene las cuentas anuales de esta empresa.
+              {e.adr ? ' La SEC solo da las de las empresas de EE. UU.' : ''}
+            </p>
           )}
         </section>
 

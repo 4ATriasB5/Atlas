@@ -5,6 +5,9 @@ import { fechaCorta, numero } from './datos';
 import { type Carteras, type DatosFondos, type Trozo, cargarCarteras, cargarFondos, comisionTexto, costeAnual, sinAcentos } from './fondos';
 import { type DatosEmpresas, cargarEmpresas, enlaceEmpresa } from './empresas';
 import { Brokers } from './PantallaFondos';
+import { RentabilidadFondo } from './RentabilidadFondo';
+
+const RIESGO = ['', 'muy bajo', 'bajo', 'moderado', 'medio', 'alto', 'muy alto', 'altísimo'];
 
 function Barras({ trozos, decimales = 1 }: { trozos: Trozo[]; decimales?: number }) {
   const mayor = Math.max(...trozos.map((t) => t.p), 0.01);
@@ -72,6 +75,12 @@ export function FichaFondo({ isin, experto }: { isin: string; experto: boolean }
     );
     if (fondo.paises[0]) frases.push(`${numero(fondo.paises[0].p, 0)} de cada 100 € están en ${fondo.paises[0].n}.`);
   }
+  if (!fondo.nPosiciones && fondo.clase) {
+    frases.push(
+      `Es un fondo de ${fondo.clase.toLowerCase()}${fondo.categoria ? ` (categoría «${fondo.categoria}»)` : ''} gestionado por ${fondo.gestora}.`,
+    );
+  }
+  if (fondo.riesgo) frases.push(`Su nivel de riesgo oficial es ${fondo.riesgo} de 7 (${RIESGO[fondo.riesgo]}).`);
   if (fondo.comision !== null) {
     frases.push(`Cuesta ${comisionTexto(fondo.comision)} al año: unos ${costeAnual(fondo.comision)} por cada 1.000 € invertidos.`);
   }
@@ -98,9 +107,30 @@ export function FichaFondo({ isin, experto }: { isin: string; experto: boolean }
             <div className="cifra-rotulo">{experto ? 'Gastos corrientes (TER)' : 'Comisión anual'}</div>
             <div className="cifra-valor">{comisionTexto(fondo.comision)}</div>
             <div className="cifra-pie">
-              {fondo.comision !== null ? `Unos ${costeAnual(fondo.comision)} al año por cada 1.000 €. Dato escrito a mano: compruébalo.` : 'Sin dato: mira la web de la gestora.'}
+              {fondo.comision === null
+                ? 'Sin dato: mira la web de la gestora.'
+                : `Unos ${costeAnual(fondo.comision)} al año por cada 1.000 €. ${fondo.comisionFuente === 'myinvestor' ? 'Dato de MyInvestor.' : 'Dato escrito a mano: compruébalo.'}`}
             </div>
           </div>
+          {fondo.riesgo ? (
+            <div className="cifra">
+              <div className="cifra-rotulo">{experto ? 'Riesgo (SRRI)' : 'Nivel de riesgo'}</div>
+              <div className="cifra-valor">{fondo.riesgo} de 7</div>
+              <div className="cifra-pie">
+                {RIESGO[fondo.riesgo][0].toUpperCase() + RIESGO[fondo.riesgo].slice(1)}. Cuanto más alto, más puede subir y bajar.
+              </div>
+            </div>
+          ) : null}
+          {fondo.minimo ? (
+            <div className="cifra">
+              <div className="cifra-rotulo">Inversión mínima</div>
+              <div className="cifra-valor cifra-texto">{fondo.minimo}</div>
+              <div className="cifra-pie">
+                {fondo.reparte ? 'Reparte dividendos.' : 'Reinvierte los dividendos.'}
+                {fondo.cubierta ? ' Cubre el riesgo de cambio de divisa.' : ''}
+              </div>
+            </div>
+          ) : null}
           <div className="cifra">
             <div className="cifra-rotulo">Empresas dentro</div>
             <div className="cifra-valor">{fondo.nPosiciones ? numero(fondo.nPosiciones) : '—'}</div>
@@ -124,12 +154,13 @@ export function FichaFondo({ isin, experto }: { isin: string; experto: boolean }
         {frases.length > 0 ? <p className="resumen">{frases.join(' ')}</p> : <p className="tenue">Sin datos suficientes para resumirlo.</p>}
         {!fondo.nPosiciones && (
           <p className="aviso">
-            Atlas todavía no tiene la cartera de este fondo: su gestora ({fondo.gestora}) no la ofrece en un archivo
-            descargable que hayamos podido usar. Por eso no aparece en el buscador inverso.
+            Atlas todavía no tiene la cartera de este fondo (qué empresas o bonos lleva dentro): su gestora ({fondo.gestora}) no
+            la ofrece en un archivo descargable que hayamos podido usar. Por eso no aparece en el buscador inverso.
           </p>
         )}
         <p className="tenue pequeño">
-          Resumen compuesto automáticamente con la cartera publicada por la gestora. No es una recomendación.
+          Resumen compuesto automáticamente con {fondo.nPosiciones ? 'la cartera publicada por la gestora' : 'los datos del catálogo de MyInvestor'}. No es
+          una recomendación.
           {fondo.web && (
             <>
               {' '}
@@ -141,6 +172,8 @@ export function FichaFondo({ isin, experto }: { isin: string; experto: boolean }
           )}
         </p>
       </section>
+
+      <RentabilidadFondo fondo={fondo} experto={experto} />
 
       {fondo.nPosiciones ? (
         <>

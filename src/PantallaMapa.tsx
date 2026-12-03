@@ -167,8 +167,8 @@ function PanelPais({ datos, pais, capa, experto }: { datos: Datos; pais: Pais; c
           </p>
         )}
         <p className="tenue pequeño">
-          La explicación de las causas llegará en la fase 4, cuando Atlas lea las noticias del día. Hasta entonces no
-          se muestra ninguna explicación inventada.
+          Atlas todavía no explica por qué se mueve la bolsa de cada país (las noticias que lee son de empresas de
+          EE. UU.), así que no se muestra ninguna explicación inventada.
         </p>
       </div>
 

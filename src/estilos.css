@@ -1,17 +1,21 @@
-/* ESTILOS DE ATLAS — paleta y tipografías del diseño original. */
+/* ESTILOS DE ATLAS — azul noche, amarillo y celeste; letra Figtree.
+   Cambiar un color aquí lo cambia en toda la web. */
 :root {
-  --fondo: #0e1116;
-  --panel: #161b22;
-  --borde: #232a33;
-  --borde-fuerte: #2e3742;
-  --texto: #e6edf3;
-  --texto-2: #c9d4e0;
-  --tenue: #9ba7b4;
-  --azul: #4c9aff;
-  --azul-claro: #7db5ff;
-  --naranja: #f59e42;
-  --naranja-claro: #f5a55c;
-  --mar: #0b1424;
+  --fondo: #101828; /* azul noche: fondo de la página */
+  --panel: #161f30; /* tarjetas */
+  --panel-2: #1c2638; /* tarjetas dentro de tarjetas */
+  --borde: rgba(255, 255, 255, 0.07);
+  --borde-fuerte: rgba(255, 255, 255, 0.13);
+  --texto: #ffffff;
+  --texto-2: #d3d9e3;
+  --tenue: #8d97a8;
+  --azul: #00d3f3; /* celeste: enlaces, barras y botón elegido */
+  --azul-claro: #5fe2f7;
+  --naranja: #fdc700; /* amarillo: acción, estrella y avisos */
+  --naranja-claro: #ffd84d;
+  --sube: #2ed3a0; /* verde: lo que sube */
+  --baja: #f6465d; /* rojo: lo que baja */
+  --mar: #0c1322;
   color-scheme: dark;
 }
 
@@ -20,16 +24,21 @@
 }
 body {
   margin: 0;
-  background: var(--fondo);
+  background:
+    radial-gradient(1200px 500px at 15% -10%, rgba(0, 211, 243, 0.07), transparent 60%),
+    radial-gradient(900px 400px at 100% 0%, rgba(253, 199, 0, 0.04), transparent 60%),
+    var(--fondo);
+  background-attachment: fixed;
   color: var(--texto);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: Figtree, system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.5;
 }
 h1,
 h2 {
-  font-family: 'Space Grotesk', sans-serif;
-  letter-spacing: -0.01em;
+  font-family: Figtree, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   margin: 0;
 }
 h1 {
@@ -93,7 +102,7 @@ select {
   gap: 10px;
   color: var(--texto);
   text-decoration: none;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: Figtree, sans-serif;
   font-weight: 700;
   font-size: 20px;
 }
@@ -134,8 +143,8 @@ select {
   cursor: pointer;
 }
 .modo button.activo {
-  background: var(--azul);
-  color: var(--fondo);
+  background: var(--naranja);
+  color: #101828;
 }
 .actualizado {
   display: flex;
@@ -148,29 +157,35 @@ select {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--azul);
+  background: var(--sube);
+  box-shadow: 0 0 0 3px rgba(46, 211, 160, 0.18);
 }
 
 /* ── Cinta de mercados ── */
 .cinta {
   display: flex;
-  gap: 28px;
+  gap: 10px;
   overflow-x: auto;
-  padding: 10px 28px;
+  padding: 12px 28px;
   border-bottom: 1px solid var(--borde);
   font-size: 13px;
   white-space: nowrap;
 }
 .cinta-item {
   display: flex;
+  align-items: baseline;
   gap: 8px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--borde);
 }
 .sube {
-  color: var(--azul-claro);
+  color: var(--sube);
   font-weight: 600;
 }
 .baja {
-  color: var(--naranja-claro);
+  color: var(--baja);
   font-weight: 600;
 }
 
@@ -183,35 +198,58 @@ select {
   align-items: flex-start;
 }
 .menu {
-  flex: 1 1 180px;
-  max-width: 220px;
+  flex: 1 1 190px;
+  max-width: 230px;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding: 10px;
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: 16px;
 }
 .menu a,
 .menu-proximo {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 10px;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 8px;
+  border-radius: 12px;
   color: var(--texto-2);
   text-decoration: none;
+  font-weight: 500;
+}
+.menu-icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--borde);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--tenue);
 }
 .menu a:hover {
-  background: #141a22;
+  background: rgba(255, 255, 255, 0.04);
   color: var(--texto);
 }
 .menu a.activo {
-  background: #1b2633;
+  background: rgba(255, 255, 255, 0.07);
   color: var(--texto);
   font-weight: 600;
 }
+.menu a.activo .menu-icono {
+  background: #e9edf3;
+  border-color: #e9edf3;
+  color: #101828;
+}
+.menu small {
+  margin-left: auto;
+}
 .menu-proximo {
-  color: #7d8894;
+  color: #6f7a8c;
   cursor: default;
 }
 .menu-proximo small {
@@ -229,10 +267,13 @@ select {
   gap: 24px;
 }
 .panel {
-  background: var(--panel);
+  background: linear-gradient(180deg, #182234 0%, var(--panel) 100%);
   border: 1px solid var(--borde);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 24px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 30px rgba(0, 0, 0, 0.18);
 }
 .subtitulo {
   font-size: 14px;
@@ -259,20 +300,22 @@ select {
 .boton-capa {
   min-height: 40px;
   padding: 0 14px;
-  border-radius: 8px;
-  border: 1px solid var(--borde-fuerte);
-  background: transparent;
-  color: var(--texto);
+  border-radius: 10px;
+  border: 1px solid var(--borde);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--texto-2);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 .boton-capa:hover {
-  border-color: #46525f;
+  border-color: var(--borde-fuerte);
+  color: var(--texto);
 }
 .boton-capa.activo {
-  border-color: var(--azul);
-  background: #1b2c44;
+  border-color: rgba(0, 211, 243, 0.55);
+  background: linear-gradient(180deg, rgba(0, 211, 243, 0.2), rgba(0, 211, 243, 0.06));
+  color: var(--texto);
 }
 .mapa-y-panel {
   display: flex;
@@ -286,7 +329,7 @@ select {
 .mapa-caja {
   position: relative;
   background: var(--mar);
-  border: 1px solid #1c2a3d;
+  border: 1px solid var(--borde);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -369,7 +412,7 @@ select {
   margin-top: 10px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: #1b2330;
+  background: rgba(255, 255, 255, 0.05);
   color: var(--texto-2);
   font-size: 14px;
 }
@@ -453,7 +496,7 @@ select {
   font-size: 13px;
   padding: 6px 10px;
   border-radius: 999px;
-  background: #1b2633;
+  background: rgba(255, 255, 255, 0.06);
 }
 .mini-cifras {
   display: grid;
@@ -472,7 +515,7 @@ select {
 }
 .mini-cifras dd {
   margin: 0;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: Figtree, sans-serif;
   font-weight: 600;
 }
 .boton-principal {
@@ -482,14 +525,14 @@ select {
   justify-content: center;
   min-height: 44px;
   border-radius: 10px;
-  background: var(--azul);
-  color: var(--fondo);
+  background: var(--naranja);
+  color: #101828;
   font-weight: 600;
   text-decoration: none;
 }
 .boton-principal:hover {
-  background: #6baeff;
-  color: var(--fondo);
+  background: var(--naranja-claro);
+  color: #101828;
 }
 
 /* ── Ficha de país ── */
@@ -535,19 +578,20 @@ select {
   max-width: 780px;
 }
 .cifra {
-  background: var(--panel);
+  background: var(--panel-2);
   border: 1px solid var(--borde);
-  border-radius: 12px;
-  padding: 14px;
+  border-radius: 14px;
+  padding: 14px 16px;
 }
 .cifra-rotulo {
   font-size: 12px;
   color: var(--tenue);
 }
 .cifra-valor {
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
   margin: 2px 0;
 }
 .cifra-pie {
@@ -585,12 +629,12 @@ select {
 .barra-fondo {
   height: 10px;
   border-radius: 5px;
-  background: var(--borde);
+  background: rgba(255, 255, 255, 0.07);
 }
 .barra-relleno {
   height: 10px;
   border-radius: 5px;
-  background: var(--azul);
+  background: linear-gradient(90deg, #0891b2, var(--azul));
 }
 .socios {
   display: flex;
@@ -790,9 +834,9 @@ select {
 .filtros select {
   width: 100%;
   height: 40px;
-  border-radius: 8px;
-  border: 1px solid var(--borde-fuerte);
-  background: var(--fondo);
+  border-radius: 10px;
+  border: 1px solid var(--borde);
+  background: rgba(255, 255, 255, 0.04);
   color: var(--texto);
   padding: 0 10px;
   font: inherit;
@@ -811,17 +855,16 @@ select {
 }
 .tabla th {
   text-align: left;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--tenue);
   padding: 8px 10px;
   border-bottom: 1px solid var(--borde-fuerte);
   white-space: nowrap;
 }
 .tabla td {
-  padding: 10px;
+  padding: 12px 10px;
+  vertical-align: middle;
   border-bottom: 1px solid var(--borde);
   vertical-align: top;
 }
@@ -835,7 +878,7 @@ select {
   min-width: 70px;
 }
 .tabla tbody tr:hover {
-  background: #141a22;
+  background: rgba(255, 255, 255, 0.03);
 }
 .fondo-enlace {
   color: var(--azul-claro);
@@ -858,12 +901,12 @@ select {
   border: 1px solid var(--borde-fuerte);
 }
 .broker.tr {
-  background: #1b2c44;
-  border-color: #2c4a73;
+  background: rgba(0, 211, 243, 0.1);
+  border-color: rgba(0, 211, 243, 0.35);
 }
 .broker.mi {
-  background: #1d3327;
-  border-color: #2f5a41;
+  background: rgba(253, 199, 0, 0.1);
+  border-color: rgba(253, 199, 0, 0.4);
 }
 .broker.duda {
   border-style: dashed;
@@ -999,7 +1042,7 @@ select {
   left: 0;
   font-size: 12px;
   color: var(--tenue);
-  background: rgba(22, 27, 34, 0.8);
+  background: rgba(16, 24, 40, 0.85);
   padding: 0 4px;
   border-radius: 4px;
   pointer-events: none;
@@ -1138,7 +1181,7 @@ select {
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: var(--naranja, #f59e42);
+  background: var(--naranja);
   color: var(--fondo);
   font-size: 11px;
   line-height: 18px;
@@ -1186,7 +1229,7 @@ select {
   margin-right: 8px;
   padding: 1px 8px;
   border-radius: 9px;
-  background: var(--naranja, #f59e42);
+  background: var(--naranja);
   color: var(--fondo);
   font-size: 11px;
 }
@@ -1266,7 +1309,7 @@ select {
 }
 .etiqueta-opinion {
   border-color: #6b7a8c;
-  background: #1b2330;
+  background: rgba(255, 255, 255, 0.05);
   cursor: help;
 }
 .leyenda-noticias {
@@ -1317,7 +1360,7 @@ select {
   height: 10px;
   min-width: 80px;
   border-radius: 5px;
-  background: #1b2330;
+  background: rgba(255, 255, 255, 0.05);
 }
 .barra-cambio::after {
   content: '';
@@ -1334,11 +1377,11 @@ select {
   bottom: 0;
 }
 .barra-cambio i.positiva {
-  background: var(--azul);
+  background: var(--sube);
   border-radius: 0 5px 5px 0;
 }
 .barra-cambio i.negativa {
-  background: var(--naranja);
+  background: var(--baja);
   border-radius: 5px 0 0 5px;
 }
 .tabla-sectores .col-barra {
@@ -1401,4 +1444,10 @@ select {
 .filtro-rotulo {
   align-self: center;
   margin: 0 4px 0 0;
+}
+
+/* Cifras de rentabilidad de un fondo: todas en una fila si caben. */
+.cifras.cifras-rent {
+  max-width: none;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 }
