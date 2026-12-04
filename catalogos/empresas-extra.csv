@@ -85,3 +85,59 @@ CNI;Canadian National Railway;Canadá;Industria
 RELX;RELX;Reino Unido;Industria
 TRI;Thomson Reuters;Canadá;Industria
 NGG;National Grid;Reino Unido;Suministros (luz, agua, gas)
+# --- Añadidas el 2026-12-04: grandes empresas globales, incluidas salidas a bolsa recientes ---
+ANT;Anthropic;Estados Unidos;Tecnología
+CRWV;CoreWeave;Estados Unidos;Tecnología
+NBIS;Nebius Group;Países Bajos;Tecnología
+FIG;Figma;Estados Unidos;Tecnología
+UMC;United Microelectronics (UMC);Taiwán;Tecnología
+CHKP;Check Point Software;Israel;Tecnología
+MNDY;monday.com;Israel;Tecnología
+WIT;Wipro;India;Tecnología
+LOGI;Logitech;Suiza;Tecnología
+GIB;CGI;Canadá;Tecnología
+SPCX;SpaceX;Estados Unidos;Comunicación
+ASTS;AST SpaceMobile;Estados Unidos;Comunicación
+NTES;NetEase;China;Comunicación
+TME;Tencent Music Entertainment;China;Comunicación
+AMX;América Móvil;México;Comunicación
+LI;Li Auto;China;Consumo no esencial
+TCOM;Trip.com Group;China;Consumo no esencial
+IHG;InterContinental Hotels Group;Reino Unido;Consumo no esencial
+FMX;FEMSA;México;Consumo básico
+ABEV;Ambev;Brasil;Consumo básico
+CCEP;Coca-Cola Europacific Partners;Reino Unido;Consumo básico
+HLN;Haleon;Reino Unido;Consumo básico
+TEVA;Teva Pharmaceutical;Israel;Salud
+ALC;Alcon;Suiza;Salud
+PHG;Philips;Países Bajos;Salud
+RDY;Dr. Reddy's Laboratories;India;Salud
+KLAR;Klarna;Suecia;Finanzas
+CRCL;Circle Internet Group;Estados Unidos;Finanzas
+CHYM;Chime Financial;Estados Unidos;Finanzas
+AFRM;Affirm;Estados Unidos;Finanzas
+SMFG;Sumitomo Mitsui Financial Group;Japón;Finanzas
+MFG;Mizuho Financial Group;Japón;Finanzas
+KB;KB Financial Group;Corea del Sur;Finanzas
+NWG;NatWest Group;Reino Unido;Finanzas
+LYG;Lloyds Banking Group;Reino Unido;Finanzas
+BN;Brookfield Corporation;Canadá;Finanzas
+BMO;Bank of Montreal;Canadá;Finanzas
+CIB;Grupo Cibest (Bancolombia);Colombia;Finanzas
+RKLB;Rocket Lab;Estados Unidos;Industria
+RYAAY;Ryanair;Irlanda;Industria
+WCN;Waste Connections;Estados Unidos;Industria
+EMBJ;Embraer;Brasil;Industria
+GRAB;Grab Holdings;Singapur;Industria
+CNQ;Canadian Natural Resources;Canadá;Energía
+SU;Suncor Energy;Canadá;Energía
+YPF;YPF;Argentina;Energía
+TS;Tenaris;Luxemburgo;Energía
+CCJ;Cameco;Canadá;Energía
+AEM;Agnico Eagle Mines;Canadá;Materiales
+B;Barrick Mining;Canadá;Materiales
+CX;Cemex;México;Materiales
+SQM;SQM (Sociedad Química y Minera);Chile;Materiales
+PKX;POSCO Holdings;Corea del Sur;Materiales
+GFI;Gold Fields;Sudáfrica;Materiales
+KEP;Korea Electric Power (KEPCO);Corea del Sur;Suministros (luz, agua, gas)

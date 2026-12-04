@@ -255,7 +255,11 @@ export function App() {
           )}
           {!datos && !error && !sinDatosGenerales && <section className="panel tenue">Cargando datos…</section>}
           {datos && enFicha && isoFicha && <FichaPais datos={datos} iso3={isoFicha} experto={experto} />}
-          {enFondos && !error && (isinFondo ? <FichaFondo isin={isinFondo} experto={experto} /> : <PantallaFondos experto={experto} />)}
+          {enFondos && !error && (
+            <div className="zona-cristal">
+              {isinFondo ? <FichaFondo isin={isinFondo} experto={experto} /> : <PantallaFondos experto={experto} />}
+            </div>
+          )}
           {enEmpresas && !error && (claveEmpresa ? <FichaEmpresa clave={claveEmpresa} experto={experto} /> : <PantallaEmpresas experto={experto} soloLista={false} />)}
           {enNoticias && !error && <PantallaNoticias experto={experto} sector={sectorNoticias} />}
           {enSectores && !error && <PantallaSectores experto={experto} sector={sectorElegido} />}

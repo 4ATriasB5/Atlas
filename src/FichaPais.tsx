@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { ROJO, VERDE } from './capas';
 import { type ClaveDato, type Datos, type Pais, PRODUCTOS, dinero, fechaCorta, nombreProducto, paisesConDatos, pct, pctSigno } from './datos';
 import { EMPRESAS } from './editorial';
+import { MercadoPais } from './MercadoPais';
 import { resumen } from './textos';
 
 interface Props {
@@ -156,24 +157,7 @@ export function FichaPais({ datos, iso3, experto }: Props) {
         </section>
       </div>
 
-      <section className="panel">
-        <h2>Empresas clave</h2>
-        {empresas ? (
-          <>
-            <p className="tenue subtitulo">Selección editorial: una lista escrita a mano, no calculada con datos</p>
-            <div className="empresas">
-              {empresas.map(([nombre, sector]) => (
-                <div key={nombre} className="empresa">
-                  <div className="empresa-sector">{sector}</div>
-                  <div className="empresa-nombre">{nombre}</div>
-                </div>
-              ))}
-            </div>
-          </>
-        ) : (
-          <p className="tenue">Las empresas de este país llegarán en la fase 3, con los datos de empresas.</p>
-        )}
-      </section>
+      <MercadoPais datos={datos} iso3={iso3} nombrePais={pais.nombre} experto={experto} editorial={empresas} />
 
       <section className="panel">
         <h2>Evolución</h2>

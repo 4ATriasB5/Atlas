@@ -1,6 +1,7 @@
 // FICHA DE EMPRESA: precio, tamaño, cuentas, indicadores explicados y qué fondos la llevan.
 
-import { type PointerEvent, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { GraficoPrecio } from './GraficoPrecio';
 import { AlertasEmpresa } from './Cuenta';
 import { dinero, fechaCorta, numero, pct, pctSigno } from './datos';
 import {
@@ -34,88 +35,6 @@ function Volver() {
       </svg>
       Volver a empresas
     </a>
-  );
-}
-
-// ───────────── Gráfico del precio ─────────────
-
-function GraficoPrecio({ puntos }: { puntos: [string, number][] }) {
-  const [años, setAños] = useState(5);
-  const [sobre, setSobre] = useState<number | null>(null);
-  const serie = useMemo(() => puntos.slice(-(años * 52 + 1)), [puntos, años]);
-  const n = serie.length;
-  const valores = serie.map((p) => p[1]);
-  const min = Math.min(...valores);
-  const max = Math.max(...valores);
-  const ANCHO = 1000;
-  const ALTO = 260;
-  const x = (i: number) => (i / (n - 1)) * ANCHO;
-  const y = (v: number) => 10 + (1 - (v - min) / (max - min || 1)) * (ALTO - 20);
-  const linea = serie.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(' ');
-  const variacion = (valores[n - 1] / valores[0] - 1) * 100;
-  const color = variacion >= 0 ? VERDE : ROJO; // la línea es verde si el periodo acaba en positivo y roja si no
-  const mover = (e: PointerEvent<HTMLDivElement>) => {
-    const caja = e.currentTarget.getBoundingClientRect();
-    setSobre(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - caja.left) / caja.width) * (n - 1)))));
-  };
-  const punto = sobre !== null && sobre < n ? serie[sobre] : null;
-  const disponibles = Math.floor((puntos.length - 1) / 52);
-
-  return (
-    <div>
-      <div className="precio-cabecera">
-        <p>
-          {punto ? (
-            <>
-              <strong>{dolares(punto[1])}</strong> <span className="tenue">· semana del {diaCorto(punto[0])}</span>
-            </>
-          ) : (
-            <>
-              Desde el {diaCorto(serie[0][0])}: <strong className={variacion >= 0 ? 'sube' : 'baja'}>{pctSigno(variacion, 0)}</strong>
-            </>
-          )}
-        </p>
-        <div className="grupo-botones" role="group" aria-label="Periodo del gráfico">
-          {[1, 3, 5]
-            .filter((a) => a === 1 || a <= Math.max(disponibles, 1))
-            .map((a) => (
-              <button key={a} type="button" className={`boton-capa ${a === años ? 'activo' : ''}`} aria-pressed={a === años} onClick={() => setAños(a)}>
-                {a} {a === 1 ? 'año' : 'años'}
-              </button>
-            ))}
-        </div>
-      </div>
-      <div
-        className="precio-grafico"
-        onPointerMove={mover}
-        onPointerLeave={() => setSobre(null)}
-        role="img"
-        aria-label={`Precio de la acción: de ${dolares(valores[0])} el ${diaCorto(serie[0][0])} a ${dolares(valores[n - 1])} el ${diaCorto(serie[n - 1][0])}`}
-      >
-        <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="relleno-precio" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={color} stopOpacity="0.28" />
-              <stop offset="1" stopColor={color} stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d={`${linea} L${ANCHO} ${ALTO} L0 ${ALTO} Z`} fill="url(#relleno-precio)" />
-          <path d={linea} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-        </svg>
-        <span className="precio-tope arriba">{dolares(max, 0)}</span>
-        <span className="precio-tope abajo">{dolares(min, 0)}</span>
-        {punto && sobre !== null && (
-          <>
-            <i className="precio-raya" style={{ left: `${(sobre / (n - 1)) * 100}%` }} />
-            <i className="precio-punto" style={{ left: `${(sobre / (n - 1)) * 100}%`, top: `${(y(punto[1]) / ALTO) * 100}%` }} />
-          </>
-        )}
-      </div>
-      <div className="precio-fechas tenue pequeño">
-        <span>{diaCorto(serie[0][0])}</span>
-        <span>{diaCorto(serie[n - 1][0])}</span>
-      </div>
-    </div>
   );
 }
 
@@ -375,11 +294,29 @@ export function FichaEmpresa({ clave, experto }: { clave: string; experto: boole
 
       <section className="panel">
         <h2>Precio de la acción</h2>
-        <p className="tenue subtitulo">{experto ? 'Cierres semanales en dólares, ajustados por desdoblamientos' : 'Cuánto ha costado una acción cada semana, en dólares'}</p>
+        <p className="tenue subtitulo">
+          {experto ? 'Cierres en dólares, ajustados por desdoblamientos' : 'Cuánto ha costado una acción, en dólares'}
+        </p>
         {historico === undefined && e.h ? (
           <p className="tenue">Cargando el gráfico…</p>
         ) : puntos.length > 2 ? (
-          <GraficoPrecio key={e.t} puntos={puntos} />
+          <GraficoPrecio
+            key={e.t}
+            puntos={puntos}
+            dia={
+              e.precio && typeof e.ap === 'number'
+                ? {
+                    precio: e.precio,
+                    cambio: e.cambio ?? null,
+                    apertura: e.ap ?? null,
+                    maximo: e.maxD ?? null,
+                    minimo: e.minD ?? null,
+                    anterior: e.ant ?? null,
+                    fecha: e.fecha ?? null,
+                  }
+                : null
+            }
+          />
         ) : (
           <p className="aviso">Atlas todavía no ha descargado el historial de precios de esta empresa.</p>
         )}

@@ -252,6 +252,11 @@ async function principal() {
       e.precio = redondo(q.c);
       e.cambio = redondo(q.dp ?? ((q.c - q.pc) / q.pc) * 100);
       e.fecha = q.t ? new Date(q.t * 1000).toISOString().slice(0, 10) : null;
+      // cifras de la sesión, para el botón 1D del gráfico
+      e.ap = q.o ? redondo(q.o) : null;
+      e.maxD = q.h ? redondo(q.h) : null;
+      e.minD = q.l ? redondo(q.l) : null;
+      e.ant = redondo(q.pc);
       conPrecio++;
     }
     // Las extranjeras descargadas antes de tratar sus certificados (ADR) se renuevan ya.

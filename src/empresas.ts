@@ -28,6 +28,11 @@ export interface EmpresaBolsa {
   precio?: number | null;
   /** variación del último día, en % */
   cambio?: number | null;
+  /** última sesión: apertura, máximo, mínimo y cierre anterior */
+  ap?: number | null;
+  maxD?: number | null;
+  minD?: number | null;
+  ant?: number | null;
   fecha?: string | null;
   ind?: string | null;
   web?: string | null;
