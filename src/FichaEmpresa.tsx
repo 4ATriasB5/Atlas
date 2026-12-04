@@ -137,13 +137,13 @@ export function FichaEmpresa({ clave, experto }: { clave: string; experto: boole
     setHistorico(undefined);
     if (!e) return;
     let vigente = true;
-    (e.h ? cargarHistorico(e.t) : Promise.resolve(null)).then((h) => vigente && setHistorico(h));
+    cargarHistorico(e.t).then((h) => vigente && setHistorico(h));
     return () => {
       vigente = false;
     };
   }, [e]);
 
-  // Al historial semanal se le añade el precio de hoy como último punto.
+  // Al historial se le añade el precio de hoy como último punto, si aún no está.
   const puntos = useMemo(() => {
     if (!historico || !e) return [];
     const p = [...historico.puntos];
@@ -215,7 +215,12 @@ export function FichaEmpresa({ clave, experto }: { clave: string; experto: boole
     frases.push(`En los últimos 12 meses su precio ha ${e.rent52 >= 0 ? 'subido' : 'bajado'} un ${pct(Math.abs(e.rent52), 0)}.`);
   }
 
-  const enRango = e.min52 && e.max52 && e.precio ? Math.max(0, Math.min(100, ((e.precio - e.min52) / (e.max52 - e.min52 || 1)) * 100)) : null;
+  // Más bajo y más alto del último año: con los cierres diarios reales si los hay; si no, el dato de Finnhub.
+  const haceUnAño = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
+  const delAño = puntos.filter((p) => p[0] >= haceUnAño).map((p) => p[1]);
+  const min52 = delAño.length > 20 ? Math.min(...delAño) : e.min52;
+  const max52 = delAño.length > 20 ? Math.max(...delAño) : e.max52;
+  const enRango = min52 && max52 && e.precio ? Math.max(0, Math.min(100, ((e.precio - min52) / (max52 - min52 || 1)) * 100)) : null;
 
   return (
     <div className="ficha">
@@ -297,12 +302,13 @@ export function FichaEmpresa({ clave, experto }: { clave: string; experto: boole
         <p className="tenue subtitulo">
           {experto ? 'Cierres en dólares, ajustados por desdoblamientos' : 'Cuánto ha costado una acción, en dólares'}
         </p>
-        {historico === undefined && e.h ? (
+        {historico === undefined ? (
           <p className="tenue">Cargando el gráfico…</p>
-        ) : puntos.length > 2 ? (
+        ) : puntos.length > 2 || (historico?.intradia?.length ?? 0) > 2 ? (
           <GraficoPrecio
             key={e.t}
             puntos={puntos}
+            intradia={historico?.intradia}
             dia={
               e.precio && typeof e.ap === 'number'
                 ? {
@@ -324,11 +330,11 @@ export function FichaEmpresa({ clave, experto }: { clave: string; experto: boole
           <div className="rango">
             <p className="tenue pequeño">Dónde está hoy entre su precio más bajo y más alto del último año</p>
             <div className="rango-fila">
-              <span>{dolares(e.min52!)}</span>
+              <span>{dolares(min52!)}</span>
               <div className="barra-fondo rango-barra">
                 <i style={{ left: `${enRango}%` }} />
               </div>
-              <span>{dolares(e.max52!)}</span>
+              <span>{dolares(max52!)}</span>
             </div>
           </div>
         )}

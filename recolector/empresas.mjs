@@ -2,27 +2,26 @@
 // Prepara los datos de la ficha de empresa y del buscador de empresas. Se ejecuta con:  npm run empresas
 //
 //   empresas.json        -> lista de empresas con precio, tamaño e indicadores
-//   historicos/XXX.json  -> precio de cierre semanal de los últimos 5 años (para el gráfico)
+//   (los gráficos de precio los prepara recolector/graficos.mjs, con Alpaca)
 //
 // De dónde sale cada cosa:
 //   · Qué empresas: las del S&P 500, tal como aparecen en la cartera que publica iShares (carteras.json),
 //     y además las de catalogos/empresas-extra.csv (grandes empresas de fuera del S&P 500 que cotizan en EE. UU.).
 //   · Precio e indicadores: Finnhub (clave FINNHUB_API_KEY). Su plan gratuito solo cubre EE. UU.
 //   · Ingresos y beneficios de cada año: SEC EDGAR, el registro oficial de EE. UU. (sin clave).
-//   · Historial de precios: Twelve Data (clave TWELVEDATA_API_KEY, 800 consultas al día).
+//   · Tipo de cambio de las monedas extranjeras: Twelve Data (clave TWELVEDATA_API_KEY, gratis).
 //
 // Para no pasarse de los límites gratuitos: el precio se pide cada día; los indicadores, las cuentas y
-// el historial solo se renuevan cuando tienen más de 6 días. Si algo falla se conserva lo anterior.
+// el tamaño de las extranjeras solo se renuevan cuando tienen más de 6 días. Si algo falla se conserva lo anterior.
 // Con «npm run empresas -- --todo» se fuerza a renovarlo todo.
 
-import { writeFile, readFile, mkdir } from 'node:fs/promises';
+import { writeFile, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SALIDA = path.join(RAIZ, 'public', 'datos');
-const HISTORICOS = path.join(SALIDA, 'historicos');
 
 try {
   process.loadEnvFile(path.join(RAIZ, '.env'));
@@ -34,10 +33,7 @@ const CLAVE_FINNHUB = process.env.FINNHUB_API_KEY;
 const CLAVE_TWELVE = process.env.TWELVEDATA_API_KEY;
 const TODO = process.argv.includes('--todo');
 // Cuántos historiales se renuevan como mucho en cada ejecución (cada uno gasta 1 consulta de las 800 diarias).
-const MAX_HISTORICOS = Number(process.argv.find((a) => a.startsWith('--historicos='))?.split('=')[1] ?? 110);
 const FONDO_SP500 = 'IE00B5BMR087'; // iShares Core S&P 500: su cartera es nuestra lista de empresas
-// «--solo-historicos» se salta precios y cuentas: sirve para rellenar los gráficos la primera vez.
-const SOLO_HISTORICOS = process.argv.includes('--solo-historicos');
 // «--solo-cuentas» se salta precios y gráficos: solo descarga ingresos y beneficios de la SEC.
 const SOLO_CUENTAS = process.argv.includes('--solo-cuentas');
 const DIAS = 86_400_000;
@@ -148,27 +144,6 @@ async function cuentasDeLaSec(simbolos) {
   return new Map([...cuentas].map(([s, c]) => [s, { ingresos: aLista(c.ingresos), beneficios: aLista(c.beneficios) }]));
 }
 
-// ───────────────────────── Twelve Data ─────────────────────────
-
-/** Cierres semanales de 5 años. Devuelve null si no hay dato y 'limite' si se han agotado las consultas. */
-async function historico(simbolo) {
-  try {
-    const r = await fetch(
-      `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(simbolo)}&interval=1week&outputsize=262&apikey=${CLAVE_TWELVE}`,
-      { signal: AbortSignal.timeout(30_000) },
-    );
-    const j = await r.json();
-    if (j.code === 429) return 'limite';
-    if (j.status !== 'ok' || !Array.isArray(j.values)) return null;
-    return j.values
-      .map((v) => [v.datetime.slice(0, 10), redondo(Number(v.close))])
-      .filter(([, c]) => c !== null)
-      .reverse();
-  } catch {
-    return null;
-  }
-}
-
 // ───────────────────────── Empresas de fuera del S&P 500 ─────────────────────────
 
 const SOBRAN = new Set('INC CORP CORPORATION CO COMPANY PLC LTD LIMITED SA AG NV SE ASA AB OYJ SPA HOLDINGS HOLDING GROUP GROEP THE REG REGISTERED ORD ORDINARY SHARES SHS COMMON STOCK ADR'.split(' '));
@@ -246,7 +221,7 @@ async function principal() {
   // 1) Precio de hoy (siempre) e indicadores (si tienen más de 6 días).
   let conPrecio = 0;
   let renovadas = 0;
-  for (const [i, e] of SOLO_HISTORICOS || SOLO_CUENTAS ? [] : lista.entries()) {
+  for (const [i, e] of SOLO_CUENTAS ? [] : lista.entries()) {
     const q = await finnhub(`quote?symbol=${e.t}`);
     if (q?.c && q.pc) {
       e.precio = redondo(q.c);
@@ -314,7 +289,7 @@ async function principal() {
   // El tipo de cambio sale de Twelve Data (gratis); Finnhub lo cobra.
   const conCertificado = lista.filter((e) => e.adr && e.capLocal && e.moneda);
   const monedas = [...new Set(conCertificado.map((e) => e.moneda))].filter((m) => m !== 'USD');
-  if (conCertificado.length && !SOLO_HISTORICOS && !SOLO_CUENTAS) {
+  if (conCertificado.length && !SOLO_CUENTAS) {
     const cambio = new Map([['USD', 1]]);
     for (const m of CLAVE_TWELVE ? monedas : []) {
       try {
@@ -338,7 +313,7 @@ async function principal() {
 
   // 2) Ingresos y beneficios (SEC), una vez por semana.
   let cuentasFecha = anterior?.cuentasActualizado ?? null;
-  if (SOLO_CUENTAS || (!SOLO_HISTORICOS && viejo(cuentasFecha))) {
+  if (SOLO_CUENTAS || viejo(cuentasFecha)) {
     try {
       const cuentas = await cuentasDeLaSec(lista.map((e) => e.t));
       let n = 0;
@@ -357,46 +332,8 @@ async function principal() {
     }
   }
 
-  // 3) Historial de precios (Twelve Data): primero las que no tienen, luego las más antiguas.
-  if (SOLO_CUENTAS) {
-    // gráficos: no se tocan
-  } else if (!CLAVE_TWELVE) {
-    console.log('   Sin clave TWELVEDATA_API_KEY: los gráficos de precio quedan sin datos (ver LEEME.md).');
-  } else {
-    await mkdir(HISTORICOS, { recursive: true });
-    // Si una descarga anterior se cortó a medias, se aprovechan los gráficos que ya están en el disco.
-    for (const e of lista) {
-      try {
-        const guardado = JSON.parse(await readFile(path.join(HISTORICOS, `${e.t}.json`), 'utf8'));
-        if (guardado.actualizado && guardado.actualizado > (e.h ?? '')) e.h = guardado.actualizado;
-      } catch {
-        // todavía no hay archivo para esta empresa
-      }
-    }
-    const pendientes = lista
-      .filter((e) => viejo(e.h))
-      .sort((a, b) => (a.h ?? '').localeCompare(b.h ?? '') || b.pesoSP - a.pesoSP)
-      .slice(0, MAX_HISTORICOS);
-    let hechos = 0;
-    for (const e of pendientes) {
-      const puntos = await historico(e.t);
-      if (puntos === 'limite') {
-        console.log('   Twelve Data: límite de consultas alcanzado; se sigue en la próxima ejecución.');
-        break;
-      }
-      if (puntos && puntos.length > 10) {
-        const ahora = new Date().toISOString();
-        await writeFile(path.join(HISTORICOS, `${e.t}.json`), JSON.stringify({ t: e.t, actualizado: ahora, puntos }), 'utf8');
-        e.h = ahora;
-        hechos++;
-      }
-      await esperar(8000); // 8 consultas por minuto como máximo
-    }
-    console.log(`   Twelve Data: ${hechos} historiales renovados (${lista.filter((e) => e.h).length} en total)`);
-  }
-
   // Si esta vez no ha salido ni un precio, algo va mal: mejor conservar el archivo anterior.
-  if (conPrecio === 0 && anterior && !SOLO_HISTORICOS && !SOLO_CUENTAS) {
+  if (conPrecio === 0 && anterior && !SOLO_CUENTAS) {
     console.error('   Ningún precio descargado: se conserva el archivo anterior.');
     process.exit(1);
   }

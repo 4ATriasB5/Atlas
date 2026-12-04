@@ -3,7 +3,8 @@
 
 import { useEffect, useState } from 'react';
 import { type Bolsa, type Datos, dinero, pctSigno } from './datos';
-import { type DatosEmpresas, type EmpresaBolsa, cargarEmpresas, tamaño } from './empresas';
+import { type DatosEmpresas, type EmpresaBolsa, type Historico, cargarEmpresas, cargarHistorico, tamaño } from './empresas';
+import { GraficoPrecio } from './GraficoPrecio';
 import { type DatosFondos, type Fondo, cargarFondos, comisionTexto } from './fondos';
 
 /** Nombres de país que usan las empresas y los fondos y que no coinciden con los del Banco Mundial. */
@@ -60,6 +61,16 @@ export function MercadoPais({ datos, iso3, nombrePais, experto, editorial }: Pro
   const indexados = todos.filter(esIndexado).sort((a, b) => (a.comision ?? 99) - (b.comision ?? 99));
   const activos = todos.filter((f) => !esIndexado(f)).sort((a, b) => (a.comision ?? 99) - (b.comision ?? 99));
   const bolsa: Bolsa | undefined = datos.bolsas[iso3];
+  const [grafico, setGrafico] = useState<Historico | null>(null);
+  useEffect(() => {
+    setGrafico(null);
+    if (!bolsa) return;
+    let vigente = true;
+    cargarHistorico(bolsa.simbolo).then((h) => vigente && setGrafico(h));
+    return () => {
+      vigente = false;
+    };
+  }, [bolsa]);
 
   return (
     <>
@@ -132,6 +143,12 @@ export function MercadoPais({ datos, iso3, nombrePais, experto, editorial }: Pro
               <div className="indice-precio">{bolsa.cierre.toLocaleString('es-ES', { maximumFractionDigits: 2 })} $</div>
               <Cambio v={bolsa.cambioPct} />
             </div>
+          </div>
+        )}
+        {bolsa && grafico && (grafico.puntos.length > 3 || (grafico.intradia?.length ?? 0) > 3) && (
+          <div className="grafico-bolsa">
+            <p className="tenue pequeño">Cómo ha ido la bolsa de {nombrePais}, medida con {bolsa.simbolo} (en dólares)</p>
+            <GraficoPrecio key={bolsa.simbolo} puntos={grafico.puntos} intradia={grafico.intradia} />
           </div>
         )}
         {fondos === undefined ? (

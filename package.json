@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "fondos": "node recolector/fondos.mjs",
     "empresas": "node recolector/empresas.mjs",
-    "noticias": "node recolector/noticias.mjs"
+    "noticias": "node recolector/noticias.mjs",
+    "graficos": "node recolector/graficos.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

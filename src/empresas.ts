@@ -73,6 +73,8 @@ export interface Historico {
   actualizado: string;
   /** [fecha, precio de cierre], del más antiguo al más reciente */
   puntos: [string, number][];
+  /** precio cada 5 minutos de las últimas 5 sesiones: [fecha y hora UTC, precio] */
+  intradia?: [string, number][];
 }
 
 export async function leer<T>(archivo: string): Promise<T | null> {

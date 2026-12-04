@@ -121,9 +121,11 @@ Sección **Empresas** (buscador con filtros), **ficha de empresa** y **Mi lista*
   Para renovar solo esta parte: `node recolector/empresas.mjs --solo-cuentas` (menos de un minuto).
   Unos pocos bancos y empresas declaran los ingresos con otras etiquetas y salen sin ese gráfico. Las empresas
   extranjeras tampoco lo tienen: la SEC solo da las cuentas de las de EE. UU.
-- **Gráfico de precios (5 años):** Twelve Data. Necesita una clave gratuita `TWELVEDATA_API_KEY` en el
-  archivo `.env` y como secreto en GitHub, igual que la de Finnhub. Sin ella, todo funciona menos el gráfico.
-  El plan gratuito da 800 consultas al día, así que los historiales se renuevan por tandas (unos 110 por noche).
+- **Gráficos de precio:** Alpaca (cuenta gratuita de prácticas). Claves `ALPACA_KEY_ID` y `ALPACA_SECRET` en el
+  archivo `.env` y como secretos en GitHub. Da precios oficiales: semanales desde 2016, diarios del último año y
+  cada 5 minutos de las últimas 5 sesiones (botones 1D y 5D). Se descargan enteros en cada publicación con
+  `npm run graficos` (unos 4 minutos) y no se guardan en el proyecto, para que no crezca cada día.
+  Twelve Data (`TWELVEDATA_API_KEY`) se sigue usando solo para el tipo de cambio de las monedas.
 - **Mi lista:** sin cuenta, se guarda solo en el navegador del dispositivo donde la creas (con cuenta, ver la parte B).
 
 **Actualizar a mano** (tarda unos 10 minutos; la primera vez, cerca de 45):

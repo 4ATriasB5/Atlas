@@ -8,3 +8,5 @@ dist/
 # Otros
 .claude/
 *.log
+# Gráficos de precio: se descargan enteros en cada publicación (npm run graficos), no se guardan
+public/datos/historicos/

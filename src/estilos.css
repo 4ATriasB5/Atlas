@@ -1670,3 +1670,12 @@ select {
 .dia-cifras .cifra-valor {
   font-size: 20px;
 }
+.grafico-bolsa {
+  margin-bottom: 16px;
+}
+.grafico-bolsa > p {
+  margin-bottom: 8px;
+}
+.dia-resumido {
+  margin-top: 14px;
+}

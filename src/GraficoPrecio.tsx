@@ -1,6 +1,7 @@
 // GRÁFICO DEL PRECIO, estilo «cristal»: periodos (1D, 5D, 1M, 6M, Año, 1A, 5A, Todo), etiqueta al pasar por encima
 // y medición de un tramo arrastrando el ratón o el dedo sobre la línea.
 // Solo dibuja precios reales: si para un periodo no hay datos suficientes, su botón no aparece.
+// 1D y 5D usan la línea de 5 minutos de Alpaca; el resto, cierres diarios (último año) y semanales.
 
 import { type PointerEvent, useMemo, useState } from 'react';
 import { numero, pctSigno } from './datos';
@@ -11,6 +12,11 @@ const ROJO = '#F6465D';
 const dolares = (v: number, dec = 2) => `${numero(v, dec)} $`;
 const diaCorto = (f: string) => new Date(f).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
 const DIA = 86_400_000;
+/** Fecha de un punto; si lleva hora (línea de 5 minutos), también la hora de Nueva York. */
+const cuando = (f: string) =>
+  f.length > 10
+    ? `${new Date(f).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'America/New_York' })}, ${new Date(f).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' })} (Nueva York)`
+    : diaCorto(f);
 
 /** Cifras de la última sesión (de Finnhub). */
 export interface DatosDia {
@@ -52,6 +58,7 @@ function desde(clave: ClavePeriodo, ultimo: Date): Date | null {
 
 /** Puntos del periodo, más el último cierre anterior para medir la variación desde ahí. */
 function recortar(puntos: [string, number][], clave: ClavePeriodo): [string, number][] {
+  if (!puntos.length) return [];
   const inicio = desde(clave, new Date(puntos[puntos.length - 1][0]));
   if (!inicio) return puntos;
   const corte = inicio.toISOString().slice(0, 10);
@@ -81,31 +88,63 @@ const AYUDA: Record<ClavePeriodo, string> = {
   Todo: 'Todo el historial',
 };
 
+/** Fecha (en Nueva York) de un punto con hora: sirve para separar las sesiones de bolsa. */
+const fechaNY = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+
 interface Props {
+  /** cierres diarios o semanales [fecha, precio] */
   puntos: [string, number][];
+  /** precio cada 5 minutos de las últimas sesiones [fecha y hora, precio] */
+  intradia?: [string, number][];
   dia?: DatosDia | null;
 }
 
-export function GraficoPrecio({ puntos, dia }: Props) {
+export function GraficoPrecio({ puntos, intradia = [], dia }: Props) {
+  // última sesión de la línea de 5 minutos
+  const sesion = useMemo(() => {
+    if (!intradia.length) return [];
+    const ultima = fechaNY(intradia[intradia.length - 1][0]);
+    return intradia.filter((p) => fechaNY(p[0]) === ultima);
+  }, [intradia]);
+
+  const serieDe = (c: ClavePeriodo): [string, number][] => {
+    if (c === '1D') return sesion;
+    if (c === '5D' && intradia.length >= 4) return intradia;
+    return recortar(puntos, c);
+  };
+
   const periodos = useMemo(() => {
     const lista: ClavePeriodo[] = [];
-    if (dia) lista.push('1D');
-    for (const c of ['5D', '1M', '6M', 'Año', '1A', '5A', 'Todo'] as ClavePeriodo[]) {
-      // un periodo sale si tiene al menos 4 precios (con 2 o 3 no se puede dibujar una línea honesta)
-      if (c === 'Todo' || recortar(puntos, c).length >= 4) lista.push(c);
-    }
-    // «Todo» solo si añade algo respecto a 5 años
-    if (lista.includes('5A') && recortar(puntos, '5A').length >= puntos.length - 1) lista.splice(lista.indexOf('Todo'), 1);
+    if (sesion.length >= 4 || dia) lista.push('1D');
+    // Un periodo sale si recorta de verdad el historial (si no, sería igual que «Todo») y tiene al menos 4 precios.
+    // Así una empresa recién salida a bolsa no muestra cinco botones con la misma línea.
+    const recorta = (c: ClavePeriodo) => {
+      if (!puntos.length) return false;
+      const inicio = desde(c, new Date(puntos[puntos.length - 1][0]));
+      return !!inicio && inicio.toISOString().slice(0, 10) > puntos[0][0];
+    };
+    if (intradia.length >= 4 || (recorta('5D') && serieDe('5D').length >= 4)) lista.push('5D');
+    for (const c of ['1M', '6M', 'Año', '1A', '5A'] as ClavePeriodo[]) if (recorta(c) && serieDe(c).length >= 4) lista.push(c);
+    if (puntos.length >= 4) lista.push('Todo');
     return lista;
-  }, [puntos, dia]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [puntos, intradia, sesion, dia]);
 
-  const [periodo, setPeriodo] = useState<ClavePeriodo>(() => (periodos.includes('1A') ? '1A' : periodos[periodos.length - 1]));
+  const [periodo, setPeriodo] = useState<ClavePeriodo>(() =>
+    periodos.includes('1A') ? '1A' : periodos.includes('Todo') ? 'Todo' : periodos[periodos.length - 1],
+  );
   const elegir = (c: ClavePeriodo) => {
     setPeriodo(c);
     setTramo(null);
   };
 
-  const serie = useMemo(() => (periodo === '1D' ? [] : recortar(puntos, periodo)), [puntos, periodo]);
+  const serie = useMemo(
+    () => serieDe(periodo),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [puntos, intradia, sesion, periodo],
+  );
+  // En 1D la variación se mide desde el cierre anterior, como en cualquier web de bolsa.
+  const base = periodo === '1D' && dia?.anterior ? dia.anterior : null;
   const [sobre, setSobre] = useState<number | null>(null);
   const [tramo, setTramo] = useState<{ a: number; b: number } | null>(null);
   const [arrastrando, setArrastrando] = useState(false);
@@ -119,19 +158,23 @@ export function GraficoPrecio({ puntos, dia }: Props) {
           </button>
         ))}
       </div>
-      {periodo === '1D' && dia ? (
+      {periodo === '1D' && dia && serie.length < 2 ? (
         <Dia dia={dia} />
       ) : serie.length > 1 ? (
-        <Linea
-          serie={serie}
-          sobre={sobre}
-          setSobre={setSobre}
-          tramo={tramo}
-          setTramo={setTramo}
-          arrastrando={arrastrando}
-          setArrastrando={setArrastrando}
-          periodo={periodo}
-        />
+        <>
+          <Linea
+            serie={serie}
+            base={base}
+            sobre={sobre}
+            setSobre={setSobre}
+            tramo={tramo}
+            setTramo={setTramo}
+            arrastrando={arrastrando}
+            setArrastrando={setArrastrando}
+            periodo={periodo}
+          />
+          {periodo === '1D' && dia && <Dia dia={dia} resumido />}
+        </>
       ) : (
         <p className="tenue">No hay precios suficientes para este periodo.</p>
       )}
@@ -143,6 +186,8 @@ export function GraficoPrecio({ puntos, dia }: Props) {
 
 interface PropsLinea {
   serie: [string, number][];
+  /** precio desde el que se mide la variación (en 1D, el cierre anterior) */
+  base: number | null;
   sobre: number | null;
   setSobre: (i: number | null) => void;
   tramo: { a: number; b: number } | null;
@@ -152,7 +197,7 @@ interface PropsLinea {
   periodo: ClavePeriodo;
 }
 
-function Linea({ serie, sobre, setSobre, tramo, setTramo, arrastrando, setArrastrando, periodo }: PropsLinea) {
+function Linea({ serie, base, sobre, setSobre, tramo, setTramo, arrastrando, setArrastrando, periodo }: PropsLinea) {
   const n = serie.length;
   const valores = serie.map((p) => p[1]);
   const min = Math.min(...valores);
@@ -162,7 +207,8 @@ function Linea({ serie, sobre, setSobre, tramo, setTramo, arrastrando, setArrast
   const x = (i: number) => (i / (n - 1)) * ANCHO;
   const y = (v: number) => 14 + (1 - (v - min) / (max - min || 1)) * (ALTO - 28);
   const linea = serie.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(' ');
-  const variacion = (valores[n - 1] / valores[0] - 1) * 100;
+  const inicio = base ?? valores[0];
+  const variacion = (valores[n - 1] / inicio - 1) * 100;
   const color = variacion >= 0 ? VERDE : ROJO;
 
   const indice = (e: PointerEvent<HTMLDivElement>) => {
@@ -188,7 +234,7 @@ function Linea({ serie, sobre, setSobre, tramo, setTramo, arrastrando, setArrast
   // Semanal o diario: si entre dos precios hay más de 3 días, son cierres semanales.
   const semanal = (i: number) => i > 0 && new Date(serie[i][0]).getTime() - new Date(serie[i - 1][0]).getTime() > 4 * DIA;
   const punto = sobre !== null && sobre < n ? serie[sobre] : null;
-  const desdeInicio = punto ? (punto[1] / valores[0] - 1) * 100 : null;
+  const desdeInicio = punto ? (punto[1] / inicio - 1) * 100 : null;
 
   const izq = tramo ? Math.min(tramo.a, tramo.b) : 0;
   const der = tramo ? Math.max(tramo.a, tramo.b) : 0;
@@ -203,7 +249,7 @@ function Linea({ serie, sobre, setSobre, tramo, setTramo, arrastrando, setArrast
         {hayTramo ? (
           <p>
             <span className="tenue">
-              Del {diaCorto(serie[izq][0])} al {diaCorto(serie[der][0])}:
+              Del {cuando(serie[izq][0])} al {cuando(serie[der][0])}:
             </span>{' '}
             <strong className={varTramo >= 0 ? 'sube' : 'baja'}>
               {pctSigno(varTramo, 2)} ({difTramo >= 0 ? '+' : '−'}
@@ -229,7 +275,7 @@ function Linea({ serie, sobre, setSobre, tramo, setTramo, arrastrando, setArrast
         onPointerCancel={subir}
         onPointerLeave={() => !arrastrando && setSobre(null)}
         role="img"
-        aria-label={`Precio de la acción: de ${dolares(valores[0])} el ${diaCorto(serie[0][0])} a ${dolares(valores[n - 1])} el ${diaCorto(serie[n - 1][0])}`}
+        aria-label={`Precio de la acción: de ${dolares(valores[0])} el ${cuando(serie[0][0])} a ${dolares(valores[n - 1])} el ${cuando(serie[n - 1][0])}`}
       >
         <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} preserveAspectRatio="none" aria-hidden="true">
           <defs>
@@ -259,14 +305,14 @@ function Linea({ serie, sobre, setSobre, tramo, setTramo, arrastrando, setArrast
               {dolares(punto[1])}
             </span>
             <div className={`precio-etiqueta cristal ${pctX(sobre) > 60 ? 'a-la-izquierda' : ''}`} style={{ left: `${pctX(sobre)}%` }}>
-              <div className="tenue pequeño">{semanal(sobre) ? `Semana del ${diaCorto(punto[0])}` : diaCorto(punto[0])}</div>
+              <div className="tenue pequeño">{semanal(sobre) && punto[0].length === 10 ? `Semana del ${cuando(punto[0])}` : cuando(punto[0])}</div>
               <div className="etiqueta-fila">
                 <span className="tenue">Cierre</span>
                 <strong>{dolares(punto[1])}</strong>
               </div>
-              {desdeInicio !== null && sobre > 0 && (
+              {desdeInicio !== null && (sobre > 0 || base !== null) && (
                 <div className="etiqueta-fila">
-                  <span className="tenue">Desde el inicio</span>
+                  <span className="tenue">{base !== null ? 'Desde el cierre anterior' : 'Desde el inicio'}</span>
                   <strong className={desdeInicio >= 0 ? 'sube' : 'baja'}>{pctSigno(desdeInicio, 2)}</strong>
                 </div>
               )}
@@ -275,8 +321,8 @@ function Linea({ serie, sobre, setSobre, tramo, setTramo, arrastrando, setArrast
         )}
       </div>
       <div className="precio-fechas tenue pequeño">
-        <span>{diaCorto(serie[0][0])}</span>
-        <span>{diaCorto(serie[n - 1][0])}</span>
+        <span>{cuando(serie[0][0])}</span>
+        <span>{cuando(serie[n - 1][0])}</span>
       </div>
     </>
   );
@@ -284,7 +330,7 @@ function Linea({ serie, sobre, setSobre, tramo, setTramo, arrastrando, setArrast
 
 // ───────────── 1D: las cifras del día ─────────────
 
-function Dia({ dia }: { dia: DatosDia }) {
+function Dia({ dia, resumido = false }: { dia: DatosDia; resumido?: boolean }) {
   const { precio, minimo, maximo, apertura, anterior } = dia;
   const hayRango = minimo !== null && maximo !== null && maximo > minimo;
   const donde = (v: number) => (hayRango ? Math.max(0, Math.min(100, ((v - minimo!) / (maximo! - minimo!)) * 100)) : 50);
@@ -294,6 +340,21 @@ function Dia({ dia }: { dia: DatosDia }) {
     ['Mínimo del día', minimo],
     ['Cierre anterior', anterior],
   ];
+  if (resumido) {
+    return (
+      <div className="grafico-dia dia-resumido">
+        <p className="tenue pequeño">Cifras de la sesión{dia.fecha ? ` del ${diaCorto(dia.fecha)}` : ''}</p>
+        <div className="dia-cifras">
+          {filas.map(([rotulo, v]) => (
+            <div key={rotulo} className="cifra cristal">
+              <div className="cifra-rotulo">{rotulo}</div>
+              <div className="cifra-valor">{v !== null ? dolares(v) : '—'}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="grafico-dia">
       <p>
@@ -327,8 +388,8 @@ function Dia({ dia }: { dia: DatosDia }) {
         ))}
       </div>
       <p className="tenue pequeño">
-        Para 1D Atlas muestra las cifras reales de la sesión. No dibuja la línea minuto a minuto porque no tiene esos
-        datos.
+        Atlas todavía no tiene la línea de esta sesión: se muestran solo sus cifras. Se completa en la próxima
+        actualización.
       </p>
     </div>
   );

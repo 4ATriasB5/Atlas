@@ -54,7 +54,7 @@ jobs:
       - name: Descargar precios y datos de empresas (cada noche o al lanzarlo a mano)
         if: github.event_name != 'push'
         run: npm run empresas
-        timeout-minutes: 75
+        timeout-minutes: 45
         continue-on-error: true # si falla, se publica con los datos anteriores
         env:
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
@@ -76,6 +76,14 @@ jobs:
           git add public/datos
           git diff --cached --quiet || git commit -m "Datos del $(date -u +%Y-%m-%d)"
           git push
+
+      - name: Descargar los gráficos de precio (Alpaca; siempre, porque no se guardan en el proyecto)
+        run: npm run graficos
+        timeout-minutes: 15
+        continue-on-error: true # si falla, la web se publica sin gráficos de precio
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
 
       - name: Empaquetar la app
         run: npm run build
