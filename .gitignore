@@ -10,3 +10,4 @@ dist/
 *.log
 # Gráficos de precio: se descargan enteros en cada publicación (npm run graficos), no se guardan
 public/datos/historicos/
+public/datos/graficos-estado.json

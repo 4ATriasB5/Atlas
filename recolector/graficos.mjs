@@ -28,6 +28,15 @@ const ID = process.env.ALPACA_KEY_ID?.trim();
 const SECRETO = process.env.ALPACA_SECRET?.trim();
 const DIA = 86_400_000;
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Deja en la web cómo fue la última descarga (sin claves), para poder ver los fallos desde fuera. */
+async function estado(datos) {
+  try {
+    await mkdir(DATOS, { recursive: true });
+    await writeFile(path.join(DATOS, 'graficos-estado.json'), JSON.stringify({ fecha: new Date().toISOString(), ...datos }), 'utf8');
+  } catch {
+    /* no importa */
+  }
+}
 const redondo = (v) => (typeof v === 'number' && Number.isFinite(v) ? Number(v.toFixed(v >= 1000 ? 2 : 4)) : null);
 
 /** Descarga barras de muchos símbolos a la vez, página a página. Devuelve { SIMBOLO: [barras] }. */
@@ -82,6 +91,7 @@ async function principal() {
   console.log('▸ Gráficos (Alpaca)');
   if (!ID || !SECRETO) {
     console.error('   Faltan las claves ALPACA_KEY_ID y ALPACA_SECRET: los gráficos quedan sin datos (ver LEEME.md).');
+    await estado({ ok: false, error: `faltan claves: id ${ID ? 'sí' : 'no'}, secreto ${SECRETO ? 'sí' : 'no'}` });
     process.exit(1);
   }
   const empresas = (await leerJson(path.join(DATOS, 'empresas.json')))?.empresas ?? [];
@@ -135,9 +145,11 @@ async function principal() {
     n++;
   }
   console.log(`   ${n} gráficos guardados`);
+  await estado({ ok: true, graficos: n });
 }
 
-principal().catch((e) => {
+principal().catch(async (e) => {
   console.error(`   ERROR en gráficos: ${e.message}`);
+  await estado({ ok: false, error: String(e.message).slice(0, 300) });
   process.exit(1);
 });
