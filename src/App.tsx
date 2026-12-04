@@ -158,10 +158,7 @@ export function App() {
     <div className="app">
       <header className="barra">
         <a href="#/" className="logo" aria-label="Atlas, ir al mapa">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FDC700" strokeWidth="1.8" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" />
-          </svg>
+          <img src={`${import.meta.env.BASE_URL}icono-192.png`} width="36" height="36" alt="" className="logo-imagen" />
           <span>Atlas</span>
         </a>
         <label htmlFor="buscador" className="oculto">

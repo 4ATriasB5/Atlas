@@ -106,6 +106,9 @@ select {
   font-weight: 700;
   font-size: 20px;
 }
+.logo-imagen {
+  border-radius: 50%;
+}
 .logo:hover {
   color: var(--texto);
 }
