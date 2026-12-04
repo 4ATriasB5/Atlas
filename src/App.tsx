@@ -158,7 +158,7 @@ export function App() {
     <div className="app">
       <header className="barra">
         <a href="#/" className="logo" aria-label="Atlas, ir al mapa">
-          <img src={`${import.meta.env.BASE_URL}logo.png`} width="36" height="36" alt="" />
+          <img src={`${import.meta.env.BASE_URL}logo.png`} width="48" height="48" alt="" />
           <span>Atlas</span>
         </a>
         <label htmlFor="buscador" className="oculto">
